@@ -68,3 +68,4 @@
 | 0062 | [동기형 선점은 읽은 좌석 상태로 먼저 거절하고, 좌석 UPDATE를 트랜잭션 끝으로 옮기고, 동시 처리 상한을 둔다](0062-seat-hold-structure-precheck-reorder-limit.md) | 채택 (ISE-261. 동시 처리 상한은 기본 끔이고, 11/17 배포 측정(ISE-296) 뒤 운영에서도 켜지 않기로 함) | 2026-11-13 |
 | 0063 | [API 문서는 springdoc으로 서비스마다 만들고, Swagger UI는 Gateway의 /api/docs 한 곳에서 띄운다](0063-swagger-ui-at-gateway.md) | 채택 (ISE-295) | 2026-11-16 |
 | 0064 | [reservation-service DB 커넥션 풀은 5를 유지하고, 풀 크기 재측정은 커넥션 대기가 다시 주 병목일 때 한다](0064-reservation-db-pool-keep-5.md) | 채택 (ISE-237) | 2026-11-16 |
+| 0065 | [추첨 트랜잭션에서 낙첨 일괄 갱신을 빼고, 커밋 뒤 5,000행 청크로 마저 바꾼다](0065-lottery-draw-lost-settle-in-chunks.md) | 채택 (12/3 팀 합의. D8의 낙첨 갱신 부분 대체) | 2026-11-26 |
