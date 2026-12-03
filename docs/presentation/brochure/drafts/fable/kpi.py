@@ -91,7 +91,7 @@ add("</g>")
 
 # 제목과 프레임 문구
 add(f'<text x="{M - 3}" y="104" font-size="66" font-weight="900" fill="{WHITE}" letter-spacing="-2"><tspan fill="{O}">숫자</tspan>로 보는 이선좌</text>')
-add(f'<text x="{M}" y="142" font-size="22" font-weight="600" fill="{WHITE}" fill-opacity="0.7">모든 숫자는 배포 EC2 한 대 + 별도 부하 발생기 EC2에서 쟀습니다</text>')
+add(f'<text x="{M}" y="142" font-size="22" font-weight="600" fill="{WHITE}" fill-opacity="0.7">이 6개 숫자는 배포 EC2 한 대 + 별도 부하 발생기 EC2에서 쟀습니다</text>')
 
 # ① 정확성 값: 흰 타일 + 가장 큰 숫자로 첫 시선을 받는다
 tile(0, "①", "같은 좌석, 두 번 팔지 않음",

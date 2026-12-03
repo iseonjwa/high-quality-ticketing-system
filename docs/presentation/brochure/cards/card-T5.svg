@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="688" viewBox="0 0 1500 688" font-family="Pretendard, 'Noto Sans KR', sans-serif">
+<!-- 카드 T5. 원장(census/LEDGER.md) id: ④ (추첨 자동결제 당첨 약 2,000건 약 11분 → 4분 안 100%, 처리 초당 3.2 → 9.4건 약 3배, 측정일 다름 11/10 → 11/13) -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3BD4"/><stop offset="1" stop-color="#24248F"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1500" height="688" fill="url(#bg)"/>
+<polygon points="1074,0 1086,0 1120,688 900,688" fill="url(#beam)"/>
+<polygon points="1224,0 1236,0 1500,688 1260,688" fill="url(#beam)"/>
+<rect x="120" y="82" width="196" height="56" rx="28" fill="#FFFFFF"/>
+<text x="217.8" y="121.0" font-size="30" font-weight="800" text-anchor="middle" fill="#3B3BD4">트러블슈팅</text>
+<text x="118.0" y="218.0" font-size="56" font-weight="900" text-anchor="start" fill="#FFFFFF" letter-spacing="-1.5">추첨 자동결제</text>
+<text x="114" y="430" font-weight="900" letter-spacing="-3"><tspan font-size="76" fill="#FFFFFF" fill-opacity="0.92">약</tspan><tspan font-size="200" fill="#FFD43B" dx="12">3</tspan><tspan font-size="112" fill="#FFD43B" dx="6">배</tspan></text>
+<text x="120.0" y="520.0" font-size="27" font-weight="600" text-anchor="start" fill="#FFFFFF" fill-opacity="0.78">2,000건 <tspan font-weight="800" fill-opacity="1">약 11분 → 4분 안 100%</tspan> · 처리 초당 <tspan font-weight="800" fill-opacity="1">3.2 → 9.4건</tspan></text>
+<path d="M133 542 L146.5 566 H119.5 Z" fill="#F59F00" stroke="#F59F00" stroke-width="2.8" stroke-linejoin="round"/>
+<rect x="131.5" y="550.5" width="3" height="8.2" rx="1.5" fill="#24248F"/>
+<circle cx="133" cy="562.4" r="1.85" fill="#24248F"/>
+<text x="158.0" y="564.0" font-size="27" font-weight="800" text-anchor="start" fill="#FFFFFF">측정일 다름(11/10 → 11/13)</text>
+<rect x="1060.0" y="363.1" width="112" height="74.9" rx="8" fill="#C9CDD6"/>
+<text x="1116.0" y="349.1" font-size="40" font-weight="900" text-anchor="middle" fill="#FFFFFF">3.2</text>
+<text x="1116.0" y="472.0" font-size="24" font-weight="800" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.85">전</text>
+<rect x="1228.0" y="218.0" width="112" height="220.0" rx="8" fill="#FFD43B"/>
+<text x="1284.0" y="204.0" font-size="40" font-weight="900" text-anchor="middle" fill="#FFFFFF">9.4</text>
+<text x="1284.0" y="472.0" font-size="24" font-weight="800" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.85">후</text>
+<text x="1200.0" y="150.0" font-size="22" font-weight="700" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.75">처리(초당 건)</text>
+</svg>

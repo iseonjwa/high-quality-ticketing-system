@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="688" viewBox="0 0 1500 688" font-family="Pretendard, 'Noto Sans KR', sans-serif">
+<!-- 카드 A2. 원장(census/LEDGER.md) id: 7-2 #2 (AI 추천 SKIP LOCKED 구현 뒤 C2 500건 성공 83 → 56건, lock_timeout 50ms는 78·87건, 로컬) -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3BD4"/><stop offset="1" stop-color="#24248F"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1500" height="688" fill="url(#bg)"/>
+<polygon points="1074,0 1086,0 1120,688 900,688" fill="url(#beam)"/>
+<polygon points="1224,0 1236,0 1500,688 1260,688" fill="url(#beam)"/>
+<rect x="120" y="82" width="90" height="56" rx="28" fill="#FFFFFF"/>
+<text x="164.8" y="121.0" font-size="30" font-weight="800" text-anchor="middle" fill="#3B3BD4">AI</text>
+<text x="118.0" y="218.0" font-size="56" font-weight="900" text-anchor="start" fill="#FFFFFF" letter-spacing="-1.5">AI가 틀렸던 사례</text>
+<text x="114" y="430" font-weight="900" letter-spacing="-3"><tspan font-size="130" fill="#FFFFFF" fill-opacity="0.7">83</tspan><tspan font-size="110" fill="#FFFFFF" dx="16">→</tspan><tspan font-size="200" fill="#FFA94D" dx="16">56</tspan><tspan font-size="100" fill="#FFA94D" dx="4">건</tspan></text>
+<text x="120.0" y="520.0" font-size="27" font-weight="600" text-anchor="start" fill="#FFFFFF" fill-opacity="0.78">AI 추천 SKIP LOCKED를 구현해 잰 선점 성공 수 · 500건 · 로컬</text>
+<text x="120.0" y="564.0" font-size="27" font-weight="600" text-anchor="start" fill="#FFFFFF" fill-opacity="0.78">잠금 대기 50ms로 78·87건</text>
+<rect x="1060.0" y="218.0" width="112" height="220.0" rx="8" fill="#C9CDD6"/>
+<text x="1116.0" y="204.0" font-size="40" font-weight="900" text-anchor="middle" fill="#FFFFFF">83</text>
+<text x="1116.0" y="472.0" font-size="24" font-weight="800" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.85">전</text>
+<rect x="1228.0" y="289.6" width="112" height="148.4" rx="8" fill="#FFA94D"/>
+<text x="1284.0" y="275.6" font-size="40" font-weight="900" text-anchor="middle" fill="#FFFFFF">56</text>
+<text x="1284.0" y="472.0" font-size="24" font-weight="800" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.85">AI 추천</text>
+<text x="1200.0" y="150.0" font-size="22" font-weight="700" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.75">선점 성공(건)</text>
+</svg>

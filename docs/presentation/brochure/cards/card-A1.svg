@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="688" viewBox="0 0 1500 688" font-family="Pretendard, 'Noto Sans KR', sans-serif">
+<!-- 카드 A1. 원장(census/LEDGER.md) id: origin/dev ai-judgments 공통 표 11/16 저녁: 212건 중 거부 71건(굵게 68 + 3) 33.5% -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3BD4"/><stop offset="1" stop-color="#24248F"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1500" height="688" fill="url(#bg)"/>
+<polygon points="1074,0 1086,0 1120,688 900,688" fill="url(#beam)"/>
+<polygon points="1224,0 1236,0 1500,688 1260,688" fill="url(#beam)"/>
+<rect x="120" y="82" width="90" height="56" rx="28" fill="#FFFFFF"/>
+<text x="164.8" y="121.0" font-size="30" font-weight="800" text-anchor="middle" fill="#3B3BD4">AI</text>
+<text x="118.0" y="218.0" font-size="56" font-weight="900" text-anchor="start" fill="#FFFFFF" letter-spacing="-1.5">AI 판단은 사람이 한다</text>
+<text x="114" y="430" font-weight="900" letter-spacing="-3"><tspan font-size="124" fill="#FFFFFF">212</tspan><tspan font-size="62" fill="#FFFFFF" fill-opacity="0.92" dx="8">건 중</tspan><tspan font-size="62" fill="#FFFFFF" dx="22">거부</tspan><tspan font-size="200" fill="#FFA94D" dx="14">71</tspan><tspan font-size="100" fill="#FFA94D" dx="4">건</tspan></text>
+<text x="120.0" y="520.0" font-size="27" font-weight="600" text-anchor="start" fill="#FFFFFF" fill-opacity="0.78">팀 공통 판단 표 기준 33.5%</text>
+<text x="120.0" y="564.0" font-size="27" font-weight="600" text-anchor="start" fill="#FFFFFF" fill-opacity="0.78">수용 46.7% · 부분 수용 17.5% · 보류 2.4%</text>
+<circle cx="1250" cy="330" r="92" fill="none" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="34"/>
+<circle cx="1250" cy="330" r="92" fill="none" stroke="#FFA94D" stroke-width="34" stroke-dasharray="193.6 578.1" transform="rotate(-90 1250 330)"/>
+<text x="1250.0" y="322.0" font-size="26" font-weight="800" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.85">거부</text>
+<text x="1250.0" y="362.0" font-size="36" font-weight="900" text-anchor="middle" fill="#FFFFFF">33.5%</text>
+</svg>

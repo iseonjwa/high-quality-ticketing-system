@@ -32,7 +32,7 @@
 |---|---|
 | [hyoseung](hyoseung/README.md) | 개별 기록 7건, 일지 19일 |
 | [junhyun](junhyun/README.md) | 개별 기록 51건, 일지 5일 |
-| [kangmin](kangmin/README.md) | 개별 기록 121건, 일지 21일 |
+| [kangmin](kangmin/README.md) | 개별 기록 128건, 일지 24일 |
 | [kwonwoo](kwonwoo/README.md) | 개별 기록 40건, 일지 13일 |
 | [youngeun](youngeun/README.md) | 개별 기록 4건, 일지 0일 |
 
@@ -45,8 +45,13 @@
 | 2026-11-18 | 배포 서버의 Ops 명령으로 닫을 수 없는 환불 3번(Mock PG 원장 유실)을 묵음으로 두자는 AI 안 대신, 이번만 SQL 예외로 FAILED 종결하고 이력·감사 기록을 남김 | junhyun | Claude Code | **거부** | 아님 | [기록](junhyun/2026-11-18-refund3-sql-exception-close-failed.md) |
 | 2026-11-18 | 결과보고서와 발표 덱을 합친 v4에서 AI가 추천한 보고서 목차 뼈대 대신 발표 7구간 흐름을 유지하고 보고서 장을 끼워 넣음 | junhyun | Claude Code | **거부** | 아님 | [기록](junhyun/2026-11-18-deck-v4-keep-talk-flow.md) |
 | 2026-11-18 | 배포 환경 재선점 403의 원인 분석과 프런트 수정안(ISE-207)을 받아 프런트 담당 대신 직접 고치기로 함 | kwonwoo | Claude Code | 수용 | 아님 | [기록](kwonwoo/2026-11-18-ise207-front-entry-token-fix.md) |
+| 2026-11-18 | 발표 대본 시간 목표를 9분 안팎에 맞추지 않고, 시연영상 1분 40초를 따로 두고 10분보다 여유 있게 쓰기로 함 | kangmin | Claude Code | **거부** | 후보 | [기록](kangmin/2026-11-18-script-time-budget-not-nine.md) |
+| 2026-11-18 | 장 사이 흐름을 대본 잇기·예고 문장과 화면 상단 장 표시를 함께 쓰는 (b)안으로 잇기로 함 | kangmin | Claude Code | 수용 | 후보 | [기록](kangmin/2026-11-18-flow-link-b-bridge-and-header.md) |
+| 2026-11-18 | 발표 대본을 "장 3박자(앞 장 잇기 → 주장 → 풀이 → 다음 장 예고)"와 "화면 숫자 1~2개, 대본 풀이"를 결합한 구성으로 정리하기로 함 | kangmin | Claude Code | 수용 | 후보 | [기록](kangmin/2026-11-18-script-b-plus-a-composition.md) |
 | 2026-11-17 | README를 브로셔 내용으로 꾸미자는 AI 안 대신, 배포 서버를 내린 뒤에도 읽히도록 프로젝트를 드러내는 README를 따로 쓰기로 함(ISE-308) | junhyun | Claude Code | **거부** | 아님 | [기록](junhyun/2026-11-17-readme-not-brochure-copy.md) |
 | 2026-11-17 | 배포 측정(ISE-296) 결과로 선점 동시 처리 상한은 운영에서 켜지 않고 커넥션 풀은 5를 유지하기로 함(ADR 0062 갱신, ADR 0064 확인) | kwonwoo | Claude Code | 수용 | 후보 | [기록](kwonwoo/2026-11-17-limit-off-pool-keep-after-deploy.md) |
+| 2026-11-17 | 시나리오 3 재측정을 "판매 회차 103 + 추첨석 600"으로 하자는 AI 추천을 받지 않고 측정용 15,000석 공연장을 추가해 11/15와 같은 규모로 재기로 함 | kangmin | Claude Code | **거부** | 후보 | [기록](kangmin/2026-11-17-scenario3-add-15000-venue.md) |
+| 2026-11-17 | 규모 근거 측정 전에 PR 718(PG 폴백)을 main에 먼저 반영하자는 AI 추천을 한 번 거부했다가, 배포 담당(PR 718 작성자)이 main에 넘긴다고 해 그 배포를 기다려 측정하기로 바꿈 | kangmin | Claude Code | 수용 | 아님 | [기록](kangmin/2026-11-17-scale-measure-on-current-main.md) |
 | 2026-11-16 | 배포 서버 단계 측정(ISE-296)에서 A0가 게이트웨이 동시 처리 상한 64에 막혀, 상한을 끄고 S0부터 다시 재기로 함 | kwonwoo | Claude Code | 수용 | 아님 | [기록](kwonwoo/2026-11-16-a0-deploy-gateway-inflight-off.md) |
 | 2026-11-16 | 추첨 배정 워커 속도 상한으로 A안(주기당 성공 배정 상한 10, 시도 상한 100 유지)을 받아들임 | kangmin | Claude Code | 수용 | 후보 | [기록](kangmin/2026-11-16-lottery-assign-per-cycle-cap.md) |
 | 2026-11-16 | 배포 측정을 설정 덮어쓰기로 단계를 올리며 한 번에 끝내는 AI 안을 받아들이고, ISE-293(503)을 측정 전에 넣고 ISE-261 이전 코드 비교는 뒤로 미룸 | kwonwoo | Claude Code | 부분 수용 | 후보 | [기록](kwonwoo/2026-11-16-deploy-step-measurement-plan.md) |
@@ -63,6 +68,7 @@
 | 2026-11-16 | 시연과 외부 심사 채점 때 심사위원이 직접 보도록 Grafana만 HTTPS 경로(/grafana/)로 누구나 보기 전용으로 열기로 함 | junhyun | Claude Code | 수용 | 아님 | [기록](junhyun/2026-11-16-grafana-public-over-https-path.md) |
 | 2026-11-16 | 사용자 3,000명·좌석 15,000석으로 매진이 나지 않는 AI의 O1 조건을 현실과 멀다고 보고 수요 ≫ 좌석 매진 시나리오로 다시 재기로 함 | kangmin | Claude Code | **거부** | 후보 | [기록](kangmin/2026-11-16-scarcity-scenario.md) |
 | 2026-11-16 | ISE-94 시나리오 3 미달을 정책으로 갈음하자는 AI 추천을 받지 않고 추첨 워커 속도 상한을 걸어 다시 재기로 함 | kangmin | Claude Code | **거부** | 후보 | [기록](kangmin/2026-11-16-lottery-scenario3-remeasure.md) |
+| 2026-11-16 | 기존 17장 덱을 다듬어 덜어내자는 AI 제안 대신 소개 → 구성 → 발견한 문제와 해결 → 알려진 문제 순서의 새 구성을 잡기로 함 | kangmin | Claude Code | **거부** | 아님 | [기록](kangmin/2026-11-16-final-deck-restructure.md) |
 | 2026-11-15 | 입장 토큰 유효 시간이 설정과 상수(EntryTokenClaims.TTL) 두 곳에 있는 문제를 설정 하나로 모으고, ISE-282와 나눠 ISE-283으로 진행하자는 AI 추천을 받아들임 | youngeun | Claude (Cowork) | 수용 | 아님 | [기록](youngeun/2026-11-15-entry-token-ttl-single-source.md) |
 | 2026-11-15 | **진입·순번 조회의 READY 판정을 앱에 두고 후속 이슈로 미루자는 AI 답·추천을 거부하고, ISE-282에서 Lua가 READY까지 돌려주게 바꿈** | youngeun | Claude (Cowork) | **거부** | 후보 | [기록](youngeun/2026-11-15-queue-ready-decided-in-lua.md) |
 | 2026-11-15 | 팀 답을 기다린 뒤 진행하자는 AI 계획을 받지 않고 ISE-269 4번 행 처리안과 ISE-230 안전망 상한을 선조치 후보고로 진행하기로 함 | kangmin | Claude Code | **거부** | 아님 | [기록](kangmin/2026-11-15-proceed-without-team-reply.md) |
