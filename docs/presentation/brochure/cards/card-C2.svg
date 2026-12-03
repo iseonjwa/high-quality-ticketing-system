@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="688" viewBox="0 0 1500 688" font-family="Pretendard, 'Noto Sans KR', sans-serif">
+<!-- 카드 C2. 원장(census/LEDGER.md) id: 원장 숫자 없음(화면 소개). 조건 줄: 규정 문서 7개, 출처 인용, 장애 시 검색 모드 -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3BD4"/><stop offset="1" stop-color="#24248F"/></linearGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1500" height="688" fill="url(#bg)"/>
+<polygon points="1074,0 1086,0 1120,688 900,688" fill="url(#beam)"/>
+<polygon points="1224,0 1236,0 1500,688 1260,688" fill="url(#beam)"/>
+<rect x="120" y="82" width="112" height="56" rx="28" fill="#FFFFFF"/>
+<text x="175.9" y="121.0" font-size="30" font-weight="800" text-anchor="middle" fill="#3B3BD4">화면</text>
+<text x="118.0" y="218.0" font-size="56" font-weight="900" text-anchor="start" fill="#FFFFFF" letter-spacing="-1.5">AI 예매 상담과 운영자 화면</text>
+<text x="116.0" y="338.0" font-size="86" font-weight="900" text-anchor="start" fill="#FFFFFF" letter-spacing="-2.5">상담이 멈춰도</text>
+<text x="116.0" y="436.0" font-size="86" font-weight="900" text-anchor="start" fill="#FFFFFF" letter-spacing="-2.5"><tspan fill="#F59F00">예매는 그대로</tspan></text>
+<text x="120.0" y="540.0" font-size="27" font-weight="600" text-anchor="start" fill="#FFFFFF" fill-opacity="0.78">규정 문서 7개 · 출처 인용 · 장애 시 검색 모드</text>
+<path d="M1150 196 h190 a26 26 0 0 1 26 26 v44 a26 26 0 0 1 -26 26 h-10 l14 26 l-44 -26 h-150 a26 26 0 0 1 -26 -26 v-44 a26 26 0 0 1 26 -26 z" fill="#FFFFFF" fill-opacity="0.35"/>
+<rect x="1156" y="226" width="150" height="12" rx="6" fill="#FFFFFF"/>
+<rect x="1156" y="252" width="96" height="12" rx="6" fill="#FFFFFF"/>
+<path d="M1046 322 h230 a26 26 0 0 1 26 26 v84 a26 26 0 0 1 -26 26 h-170 l-44 26 l14 -26 h-30 a26 26 0 0 1 -26 -26 v-84 a26 26 0 0 1 26 -26 z" fill="#FFFFFF"/>
+<rect x="1052" y="352" width="200" height="12" rx="6" fill="#3B3BD4"/>
+<rect x="1052" y="378" width="150" height="12" rx="6" fill="#3B3BD4" fill-opacity="0.55"/>
+<rect x="1052" y="408" width="92" height="30" rx="15" fill="#FFA94D"/>
+<text x="1098.0" y="430.0" font-size="20" font-weight="800" text-anchor="middle" fill="#14161E">출처</text>
+</svg>
