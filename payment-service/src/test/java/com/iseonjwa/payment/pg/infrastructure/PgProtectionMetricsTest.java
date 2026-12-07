@@ -21,7 +21,7 @@ class PgProtectionMetricsTest {
         var breakers = configuration.pgCircuitBreakerRegistry();
         var bulkheads = configuration.pgBulkheadRegistry();
         var properties = new PgProtectionProperties(null, null, null);
-        approvalGate = configuration.pgApprovalGate(properties, breakers, bulkheads);
+        approvalGate = configuration.pgApprovalGate(properties, PgFailoverProperties.disabled(), breakers, bulkheads);
         configuration.pgRecoveryGate(properties, breakers, bulkheads);
         configuration.pgBillingGate(properties, breakers, bulkheads);
         for (MeterBinder binder : new MeterBinder[] {configuration.pgCircuitBreakerMetrics(breakers),

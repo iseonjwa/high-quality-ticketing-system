@@ -4,6 +4,7 @@ import com.iseonjwa.payment.payment.domain.DeclineReason;
 import com.iseonjwa.payment.payment.domain.Payment;
 import com.iseonjwa.payment.payment.domain.PaymentRepository;
 import com.iseonjwa.payment.payment.domain.PaymentStatus;
+import com.iseonjwa.payment.payment.domain.PgProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,13 @@ public class JpaPaymentRepository implements PaymentRepository {
     @Override
     public Optional<Payment> findByReservationId(Long reservationId) {
         return repository.findByReservationId(reservationId);
+    }
+
+    @Override
+    @Transactional
+    public boolean switchProvider(Long id, PgProvider from, PgProvider to, String reason, Instant nextCheckAt,
+            Instant now) {
+        return repository.switchProvider(id, from.name(), to.name(), reason, nextCheckAt, now) == 1;
     }
 
     // 행 잠금은 트랜잭션이 끝날 때까지 유지되므로, 트랜잭션 밖에서 부르면 잠금이 곧바로 풀려 SKIP LOCKED가 의미 없다

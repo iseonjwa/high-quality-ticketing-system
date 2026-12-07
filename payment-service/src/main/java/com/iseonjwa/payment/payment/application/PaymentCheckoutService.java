@@ -51,6 +51,8 @@ public class PaymentCheckoutService {
                     PgOrderIds.of(token.reservationId(), token.expiresAt()).value().toString(), profile.clientKey(),
                     token.amount(), orderName, profile.failoverToMockEnabled() ? PgProvider.MOCK : null,
                     approvalGate.accepting(PgProvider.TOSS));
+            // 대체 PG(모의)는 서버 기본이 될 수 없다(PgProperties가 막는다)
+            case MOCK_ALT -> throw new IllegalStateException("MOCK_ALT는 서버 기본 PG가 될 수 없다");
         };
     }
 }

@@ -20,8 +20,14 @@ public class ConfiguredPgClients implements PgClients {
     private final Map<PgProvider, PgClient> clients = new EnumMap<>(PgProvider.class);
 
     public ConfiguredPgClients(PgClient mock, PgClient tossOrNull) {
+        this(mock, tossOrNull, null);
+    }
+
+    /** @param altOrNull 대체 PG(모의). 서버 쪽 전환을 켰을 때만 있다 */
+    public ConfiguredPgClients(PgClient mock, PgClient tossOrNull, PgClient altOrNull) {
         clients.put(PgProvider.MOCK, Objects.requireNonNull(mock, "mock"));
         if (tossOrNull != null) clients.put(PgProvider.TOSS, tossOrNull);
+        if (altOrNull != null) clients.put(PgProvider.MOCK_ALT, altOrNull);
     }
 
     @Override

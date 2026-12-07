@@ -30,7 +30,7 @@ class PgGroupSeparationTest {
         // 동시 허가는 기본값(승인 10, 자동결제 3). CB는 최근 4회 중 50% 이상 실패하면 열리게 줄인다
         var small = new PgProtectionProperties.Group(null, 4, 4, 50f, Duration.ofSeconds(10), 3, null);
         var properties = new PgProtectionProperties(small, null, small);
-        approval = configuration.pgApprovalGate(properties, breakers, bulkheads);
+        approval = configuration.pgApprovalGate(properties, PgFailoverProperties.disabled(), breakers, bulkheads);
         billing = configuration.pgBillingGate(properties, breakers, bulkheads);
     }
 

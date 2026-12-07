@@ -17,10 +17,13 @@ import com.iseonjwa.payment.pg.application.PgApprovalGate;
 import com.iseonjwa.payment.pg.application.PgCheckoutProfile;
 import com.iseonjwa.payment.pg.application.PgClient;
 import com.iseonjwa.payment.pg.application.PgClients;
+import com.iseonjwa.payment.pg.application.PgFailoverPolicy;
 import com.iseonjwa.payment.pg.application.PgIdempotencyKey;
 import com.iseonjwa.payment.pg.application.PgOrderId;
 import com.iseonjwa.payment.pg.application.PgPaymentRef;
 import com.iseonjwa.payment.pg.application.PgPermit;
+import com.iseonjwa.payment.pg.application.PgRecoveryGate;
+import com.iseonjwa.payment.pg.application.PgRetryBudgets;
 import com.iseonjwa.payment.pg.application.PgUnavailableException;
 import com.iseonjwa.payment.pg.application.UnknownCause;
 import org.slf4j.Logger;
@@ -68,13 +71,17 @@ public class PaymentApprovalService {
     private final PgClients pgClients;
     private final PgApprovalGate approvalGate;
     private final PgCheckoutProfile pgProfile;
+    private final PgRecoveryGate recoveryGate;
+    private final PgFailoverPolicy failover;
+    private final PgRetryBudgets budgets;
     private final PaymentMetrics metrics;
     private final ObjectMapper mapper;
     private final Clock clock;
 
     public PaymentApprovalService(PaymentTokenVerifier tokens, PaymentRepository payments,
             IdempotencyRecordRepository idempotency, PaymentTx tx, PgClients pgClients, PgApprovalGate approvalGate,
-            PgCheckoutProfile pgProfile, PaymentMetrics metrics, ObjectMapper mapper, @Qualifier("commonAuditingClock") Clock clock) {
+            PgCheckoutProfile pgProfile, PgRecoveryGate recoveryGate, PgFailoverPolicy failover, PgRetryBudgets budgets,
+            PaymentMetrics metrics, ObjectMapper mapper, @Qualifier("commonAuditingClock") Clock clock) {
         this.tokens = tokens;
         this.payments = payments;
         this.idempotency = idempotency;
@@ -82,6 +89,9 @@ public class PaymentApprovalService {
         this.pgClients = pgClients;
         this.approvalGate = approvalGate;
         this.pgProfile = pgProfile;
+        this.recoveryGate = recoveryGate;
+        this.failover = failover;
+        this.budgets = budgets;
         this.metrics = metrics;
         this.mapper = mapper;
         this.clock = clock;
@@ -173,15 +183,20 @@ public class PaymentApprovalService {
     // 6~10단계: 허가 → TX1 → PG → TX2. TX1이 유니크 충돌이면 비어 있고 호출한 쪽이 다시 조회한다
     private Optional<PaymentOutcome> tryNewApproval(ApprovePaymentCommand command, PaymentToken token,
             String requestHash, PgProvider provider, Recording recording) {
-        // 6단계: 신규 승인 허가. 못 얻으면 행도 멱등 기록도 만들지 않고 503이다
-        try (var permit = acquirePermit(provider)) {
+        // 6단계: 신규 승인 허가. 못 얻으면(전환도 못 하면) 행도 멱등 기록도 만들지 않고 503이다
+        var route = acquireRoute(provider);
+        try (var permit = route.permit()) {
             // 7단계: TX1. 아래 try는 TX1만 감싼다. PG 호출·TX2의 예외가 여기로 들어오면 안 된다
             Payment payment;
             try {
                 // 토스 모드에서만 paymentKey를 pg_tx_id에 먼저 저장한다. Mock은 clientPaymentRef를 무시한다
                 // 토스로 처리할 때만 paymentKey를 pg_tx_id에 먼저 저장한다. Mock은 clientPaymentRef를 무시한다
-                var pgTxId = provider == PgProvider.TOSS ? command.clientPaymentRef() : null;
-                payment = tx.createRequested(command, token, requestHash, provider, pgTxId);
+                var pgTxId = route.provider() == PgProvider.TOSS ? command.clientPaymentRef() : null;
+                // 전환하지 않은 결제는 기존 생성 경로 그대로다. 전환 기록이 있을 때만 전환 칸을 채우는 쪽을 부른다
+                payment = route.failoverFrom() == null
+                        ? tx.createRequested(command, token, requestHash, route.provider(), pgTxId)
+                        : tx.createRequested(command, token, requestHash, route.provider(), pgTxId, route.failoverFrom(),
+                                route.failoverReason());
             } catch (DataIntegrityViolationException exception) {
                 if (isConflictOn(exception, PG_TX_UNIQUE) && !isExpectedConflict(exception)) {
                     // 같은 paymentKey가 다른 결제에 이미 연결돼 있다. 일시 장애(503)가 아니라 요청 충돌이다
@@ -194,14 +209,34 @@ public class PaymentApprovalService {
         }
     }
 
-    private PgPermit acquirePermit(PgProvider provider) {
+    // 결정표 1행: 기본 PG의 허가가 없으면(CB OPEN·Bulkhead 초과) 재시도하지 않고 처음부터 대체 PG로 만든다.
+    // PG를 부르지 않았으니 이중 결제 위험이 없다. 대체 PG도 허가가 없으면 기존처럼 503이다
+    private Route acquireRoute(PgProvider provider) {
         try {
-            return approvalGate.acquire(provider);
+            return new Route(approvalGate.acquire(provider), provider, null, null);
         } catch (PgUnavailableException exception) {
             // CB가 OPEN인 동안 거절마다 남으면 장애 순간에 로그가 넘친다. 건수는 payment.approve{outcome=unavailable}가 본다
             log.debug("PG 승인 허가 거절: {}", exception.getMessage());
+            if (canFailOver(provider)) {
+                var alt = tryAcquire(PgProvider.MOCK_ALT);
+                if (alt != null) return new Route(alt, PgProvider.MOCK_ALT, provider, "PRIMARY_UNAVAILABLE");
+            }
             throw new BusinessException(PaymentErrorCode.PG_UNAVAILABLE);
         }
+    }
+
+    private PgPermit tryAcquire(PgProvider provider) {
+        try {
+            return approvalGate.acquire(provider);
+        } catch (PgUnavailableException exception) {
+            log.debug("PG 승인 허가 거절: {}", exception.getMessage());
+            return null;
+        }
+    }
+
+    // 서버 쪽 전환은 Mock 모드 서버의 Mock 결제만 한다. 토스는 paymentKey가 있어야 해 서버가 혼자 옮길 수 없다(PgFailoverPolicy)
+    private boolean canFailOver(PgProvider provider) {
+        return failover.enabled() && provider == PgProvider.MOCK && pgProfile.provider() == PgProvider.MOCK;
     }
 
     // 8~10단계: 만료 재검사, PG 호출, TX2
@@ -214,10 +249,16 @@ public class PaymentApprovalService {
             recording.set(ApproveOutcome.DECLINED);
             return settle(payment, () -> tx.settleDeclined(payment, command, DeclineReason.TOKEN_EXPIRED));
         }
+        var provider = payment.getPgProvider();
+        if (failover.enabled()) budgets.of(provider).recordFirst();
         permit.callStarted();
-        var result = callPg(payment, command);
+        PgClient.ApproveResult result = callPg(payment, provider, command);
         // 허가는 PG 호출이 끝난 즉시 정산한다. TX2가 PG 호출 용량을 붙잡으면 안 된다. 분류는 PgPermit.settle이 맡는다
         permit.settle(result);
+        if (result instanceof PgClient.Unknown unknown && unknown.cause() != UnknownCause.CLIENT_ERROR
+                && canFailOver(provider)) {
+            result = afterUnknown(payment, command, token, provider, unknown);
+        }
         recording.set(switch (result) {
             case PgClient.Approved approved -> ApproveOutcome.APPROVED;
             case PgClient.Declined declined -> ApproveOutcome.DECLINED;
@@ -237,19 +278,151 @@ public class PaymentApprovalService {
     }
 
     // 포트는 결과를 예외가 아닌 타입으로 돌려주지만, 예외가 나오면 호출한 쪽이 결과를 모르는 것(Unknown)으로 다룬다
-    private PgClient.ApproveResult callPg(Payment payment, ApprovePaymentCommand request) {
+    private PgClient.ApproveResult callPg(Payment payment, PgProvider provider, ApprovePaymentCommand request) {
         var orderId = new PgOrderId(payment.getPgOrderId());
         var clientPaymentRef = request.clientPaymentRef() == null ? null : new PgPaymentRef(request.clientPaymentRef());
         // 로컬 객체 생성은 PG 호출이 아니므로 try 밖이다. 여기서 나는 예외를 PG 장애로 세지 않는다
         var command = new ApproveCommand(orderId, payment.getAmount(), payment.getCurrency(),
                 PgIdempotencyKey.ofApproval(orderId), clientPaymentRef);
         try {
-            return pgClients.of(payment.getPgProvider()).approve(command);
+            // PG는 인자로 받는다. 승인 도중 대체 PG로 옮기면 메모리의 결제 객체는 옛 PG를 들고 있다
+            return pgClients.of(provider).approve(command);
         } catch (RuntimeException exception) {
             log.error("PG 승인 호출 중 예외 paymentId={}", payment.getId(), exception);
             return new PgClient.Unknown(UnknownCause.PG_ERROR);
         }
     }
+
+    /*
+     * 기본 PG의 승인 결과를 모를 때(결정표 2·4~8행). 돌려준 결과로 TX2를 한다. 전환했으면 결과는 대체 PG의 것이다.
+     *
+     * Note: 응답만 잃은 승인이 있을 수 있어, 결과를 모르는 채로 다른 PG에 보내면 이중 결제가 된다. 그래서 전환은 두 경우만 한다.
+     * 요청이 PG에 가지 않은 것이 확실할 때(연결 실패)와, 같은 주문 번호로 기본 PG에 늦은 승인 방지를 걸어 "승인 없음"이 확정됐을 때다.
+     * 확인은 재시도 예산 안에서만 한다. 예산을 넘거나 확인이 안 되면 결과 확인 대기(UNKNOWN)로 두고 재확인 스케줄러가 확정한다.
+     */
+    private PgClient.ApproveResult afterUnknown(Payment payment, ApprovePaymentCommand command, PaymentToken token,
+            PgProvider primary, PgClient.Unknown unknown) {
+        return switch (failover.mode()) {
+            case NAIVE_SWITCH -> switchAndApprove(payment, command, token, primary, "NAIVE_" + unknown.cause(), unknown);
+            case UNBOUNDED_RETRY -> retryWithoutBudget(payment, command, primary, unknown);
+            case DECISION_TABLE -> unknown.cause() == UnknownCause.NOT_SENT
+                    ? afterNotSent(payment, command, token, primary, unknown)
+                    : confirmAbsenceThenSwitch(payment, command, token, primary, unknown);
+        };
+    }
+
+    // 결정표 2행: 요청이 가지 않았다. 예산이 있으면 지터를 두고 같은 PG에 한 번 더, 아니면(또는 또 못 보냈으면) 대체 PG로 보낸다
+    private PgClient.ApproveResult afterNotSent(Payment payment, ApprovePaymentCommand command, PaymentToken token,
+            PgProvider primary, PgClient.Unknown unknown) {
+        if (budgets.of(primary).tryAcquire() && pause(failover.nextJitter())) {
+            var permit = tryAcquire(primary);
+            if (permit != null) {
+                PgClient.ApproveResult retried;
+                try (permit) {
+                    permit.callStarted();
+                    retried = callPg(payment, primary, command);
+                    permit.settle(retried);
+                }
+                if (!(retried instanceof PgClient.Unknown again)) return retried;
+                if (again.cause() == UnknownCause.CLIENT_ERROR) return retried;
+                // 다시 보낸 요청은 PG에 갔을 수 있다. 그때는 미전송이 아니므로 확인부터 한다
+                if (again.cause() != UnknownCause.NOT_SENT) {
+                    return confirmAbsenceThenSwitch(payment, command, token, primary, again);
+                }
+            }
+        }
+        return switchAndApprove(payment, command, token, primary, "NOT_SENT", unknown);
+    }
+
+    // 결정표 4~8행: 같은 주문 번호로 기본 PG에 늦은 승인 방지를 건다. 이미 승인이면 그 승인으로 확정, 막았으면(승인 없음 확정) 전환,
+    // 확인이 안 되면(처리 중, 오류, 복구 허가 없음, 예산 초과) 결과 확인 대기다
+    private PgClient.ApproveResult confirmAbsenceThenSwitch(Payment payment, ApprovePaymentCommand command,
+            PaymentToken token, PgProvider primary, PgClient.Unknown unknown) {
+        if (!budgets.of(primary).tryAcquire()) return unknown;
+        var orderId = new PgOrderId(payment.getPgOrderId());
+        Optional<PgClient.LateApprovalResult> checked;
+        try {
+            checked = recoveryGate.execute(() -> pgClients.of(primary).preventLateApproval(orderId));
+        } catch (RuntimeException exception) {
+            log.warn("전환 전 확인 호출 실패 paymentId={}", payment.getId(), exception);
+            return unknown;
+        }
+        if (checked.isEmpty()) return unknown;
+        return switch (checked.get()) {
+            case PgClient.AlreadyApproved approved ->
+                    new PgClient.Approved(approved.paymentRef(), approved.amount(), approved.currency(), approved.approvedAt());
+            case PgClient.Prevented prevented ->
+                    switchAndApprove(payment, command, token, primary, "CONFIRMED_ABSENT", unknown);
+            case PgClient.Unknown stillUnknown -> unknown;
+        };
+    }
+
+    /*
+     * 대체 PG로 옮겨 같은 주문 번호로 승인한다. 대체 PG 허가 → 토큰 만료 → 결제의 PG 변경(조건부 UPDATE) 순서로, 하나라도 안 되면
+     * 옮기지 않고 기본 PG의 결과 확인 대기로 둔다. 옮긴 뒤 대체 PG의 결과도 모르면 그대로 UNKNOWN이고, 재확인은 대체 PG에 묻는다.
+     * 더 옮기지 않는다.
+     */
+    private PgClient.ApproveResult switchAndApprove(Payment payment, ApprovePaymentCommand command, PaymentToken token,
+            PgProvider from, String reason, PgClient.Unknown fallback) {
+        var permit = tryAcquire(PgProvider.MOCK_ALT);
+        if (permit == null) return fallback;
+        try (permit) {
+            if (token.isExpired(clock.instant())) {
+                permit.release();
+                return fallback;
+            }
+            boolean switched;
+            try {
+                switched = tx.switchProvider(payment, from, PgProvider.MOCK_ALT, reason);
+            } catch (RuntimeException exception) {
+                log.warn("PG 전환 기록 실패, 전환하지 않는다 paymentId={}", payment.getId(), exception);
+                switched = false;
+            }
+            if (!switched) {
+                permit.release();
+                return fallback;
+            }
+            log.info("event=PG_FAILOVER paymentId={} from={} to={} reason={}", payment.getId(), from,
+                    PgProvider.MOCK_ALT, reason);
+            budgets.of(PgProvider.MOCK_ALT).recordFirst();
+            permit.callStarted();
+            var result = callPg(payment, PgProvider.MOCK_ALT, command);
+            permit.settle(result);
+            return result;
+        }
+    }
+
+    // 비교 측정용(UNBOUNDED_RETRY): 예산 없이 같은 PG에 다시 보낸다. 같은 멱등 키라 이중 결제는 나지 않지만 PG 요청이 늘어난다
+    private PgClient.ApproveResult retryWithoutBudget(Payment payment, ApprovePaymentCommand command,
+            PgProvider primary, PgClient.Unknown unknown) {
+        PgClient.ApproveResult result = unknown;
+        for (var attempt = 0; attempt < failover.naiveRetries(); attempt++) {
+            if (!(result instanceof PgClient.Unknown last) || last.cause() == UnknownCause.CLIENT_ERROR) break;
+            if (!pause(failover.nextJitter())) break;
+            var permit = tryAcquire(primary);
+            if (permit == null) break;
+            try (permit) {
+                permit.callStarted();
+                result = callPg(payment, primary, command);
+                permit.settle(result);
+            }
+        }
+        return result;
+    }
+
+    // 지터만큼 기다린다. 끼어들면 기다리지 않고 재시도도 하지 않는다
+    private static boolean pause(java.time.Duration duration) {
+        if (duration.isZero()) return true;
+        try {
+            Thread.sleep(duration);
+            return true;
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private record Route(PgPermit permit, PgProvider provider, PgProvider failoverFrom, String failoverReason) {}
 
     // TX2가 어떤 이유로 실패해도 PG 결과는 이미 정해졌다. 202(REQUESTED)로 응답하면 재확인 스케줄러가 10초 뒤 확정한다.
     // 롤백됐으므로 상태·이력·Outbox·응답 저장은 모두 없던 일이다(INV-5)
