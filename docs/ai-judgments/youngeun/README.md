@@ -8,6 +8,7 @@ youngeun이 AI 응답·제안에 내린 판단이다. 작성 절차는 [`ai-judg
 
 | 날짜 | 판단 대상 | AI | 판단 | 공통 | 발표 후보 | 기록 |
 |---|---|---|---|---|---|---|
+| 2026-12-09 | 대기열 Lua 세 곳(입장 처리·진입·토큰 발급)의 만료 정리 순서를 waiting 먼저로 바꾸자는 AI 제안을 받아들이고 오류 주입 테스트 추가 | Claude Code | 수용 | 예 | 후보 | [기록](2026-12-09-admit-cleanup-delete-order.md) |
 | 2026-11-15 | 입장 토큰 유효 시간이 설정과 상수(EntryTokenClaims.TTL) 두 곳에 있는 문제를 설정 하나로 모으고, ISE-282와 나눠 ISE-283으로 진행하자는 AI 추천을 받아들임 | Claude (Cowork) | 수용 | 예 | 아님 | [기록](2026-11-15-entry-token-ttl-single-source.md) |
 | 2026-11-15 | **진입·순번 조회의 READY 판정을 앱에 두고 후속 이슈로 미루자는 AI 답·추천을 거부하고, ISE-282에서 Lua가 READY까지 돌려주게 바꿈** | Claude (Cowork) | **거부** | 예 | 후보 | [기록](2026-11-15-queue-ready-decided-in-lua.md) |
 | 2026-11-14 | 대기열 지표를 입장 처리 Lua에 얹자는 AI 첫 설계를 되물어 읽기 전용 Lua·회차 합계 게이지로 바꾸고, 이름은 admittedUnissued로 함 | Claude | 부분 수용 | 예 | 후보 | [기록](2026-11-14-queue-metrics-design.md) |
