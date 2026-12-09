@@ -23,8 +23,9 @@ end
 
 local expired = redis.call('ZRANGEBYSCORE', KEYS[4], '-inf', now - tonumber(ARGV[2]), 'LIMIT', 0, tonumber(ARGV[3]))
 if #expired > 0 then
-    redis.call('ZREM', KEYS[4], unpack(expired))
+    -- waiting을 먼저 지운다. 중간에 끊겨도 만료된 issued가 남아 진입·순번 조회·토큰 발급이 함께 정리한다
     redis.call('ZREM', KEYS[2], unpack(expired))
+    redis.call('ZREM', KEYS[4], unpack(expired))
 end
 
 redis.call('EXPIREAT', KEYS[3], ARGV[4])

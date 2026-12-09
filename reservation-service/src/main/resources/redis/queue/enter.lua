@@ -23,8 +23,9 @@ if issuedAt then
         redis.call('ZREM', KEYS[2], userId)
         return {'READY'} -- TOKEN_ISSUED -> READY
     else
-        redis.call('ZREM', KEYS[4], userId)
+        -- waiting을 먼저 지운다. 중간에 끊겨도 만료된 issued가 남아 다음 요청이 다시 정리한다
         redis.call('ZREM', KEYS[2], userId)
+        redis.call('ZREM', KEYS[4], userId)
     end
 end
 
