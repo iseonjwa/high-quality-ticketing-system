@@ -201,6 +201,18 @@ class RedisQueueRepositoryTest {
         }
 
         @Test
+        void 만료_기록을_지우다_waiting에서_실패해도_만료된_issued는_남는다() {
+            // waiting을 ZSET이 아닌 값으로 두어 ZREM waiting을 실패시킨다(입장 처리의 같은 테스트 참고)
+            long elevenMinutesAgo = System.currentTimeMillis() - Duration.ofMinutes(11).toMillis();
+            stringRedisTemplate.opsForZSet().add(ISSUED, "42", elevenMinutesAgo);
+            stringRedisTemplate.opsForValue().set(WAITING, "not-a-zset");
+
+            assertThrows(RuntimeException.class, () -> enter(42));
+
+            assertNotNull(stringRedisTemplate.opsForZSet().score(ISSUED, "42"));
+        }
+
+        @Test
         void 차례가_온_지_1분_안이면_READY이고_자리는_그대로다() {
             stringRedisTemplate.opsForValue().set(SEQ, "10");
             stringRedisTemplate.opsForZSet().add(WAITING, "42", 5);
@@ -550,6 +562,20 @@ class RedisQueueRepositoryTest {
         }
 
         @Test
+        void 만료_정리_중_waiting을_지우다_실패해도_만료된_issued는_남는다() {
+            // Lua는 실행 중 오류가 나도 앞의 쓰기를 되돌리지 않는다. waiting을 ZSET이 아닌 값으로 두어 ZREM waiting을 실패시킨다.
+            // issued를 먼저 지우면 "기록 없이 대기 번호만 남은" 상태가 되어 만료 기록 규칙으로 잡을 수 없다
+            long elevenMinutesAgo = System.currentTimeMillis() - Duration.ofMinutes(11).toMillis();
+            stringRedisTemplate.opsForValue().set(SEQ, "10");
+            stringRedisTemplate.opsForZSet().add(ISSUED, "42", elevenMinutesAgo);
+            stringRedisTemplate.opsForValue().set(WAITING, "not-a-zset");
+
+            assertThrows(RuntimeException.class, () -> admit());
+
+            assertNotNull(stringRedisTemplate.opsForZSet().score(ISSUED, "42"));
+        }
+
+        @Test
         void 한_번에_최대_정리_인원까지만_지운다() {
             long elevenMinutesAgo = System.currentTimeMillis() - Duration.ofMinutes(11).toMillis();
             stringRedisTemplate.opsForValue().set(SEQ, "10");
@@ -665,6 +691,18 @@ class RedisQueueRepositoryTest {
             assertEquals(IssueTokenOutcome.Type.NOT_JOINED, o.type());
             assertNull(stringRedisTemplate.opsForZSet().score(ISSUED, "42"));
             assertNull(stringRedisTemplate.opsForZSet().score(WAITING, "42"));
+        }
+
+        @Test
+        void 만료_기록을_지우다_waiting에서_실패해도_만료된_issued는_남는다() {
+            // waiting을 ZSET이 아닌 값으로 두어 ZREM waiting을 실패시킨다(입장 처리의 같은 테스트 참고)
+            long elevenMinutesAgo = System.currentTimeMillis() - Duration.ofMinutes(11).toMillis();
+            stringRedisTemplate.opsForZSet().add(ISSUED, "42", elevenMinutesAgo);
+            stringRedisTemplate.opsForValue().set(WAITING, "not-a-zset");
+
+            assertThrows(RuntimeException.class, () -> issue(42));
+
+            assertNotNull(stringRedisTemplate.opsForZSet().score(ISSUED, "42"));
         }
 
         @Test

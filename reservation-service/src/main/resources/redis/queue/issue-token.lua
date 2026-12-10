@@ -12,8 +12,9 @@ if issuedAt then
         redis.call('ZREM', KEYS[1], userId) -- waiting 정리
         return {'ADMITTED', tonumber(issuedAt)}
     end
-    redis.call('ZREM', KEYS[3], userId) -- issued 정리
+    -- waiting을 먼저 지운다. 중간에 끊겨도 만료된 issued가 남아 다음 요청이 다시 정리한다
     redis.call('ZREM', KEYS[1], userId) -- waiting 정리
+    redis.call('ZREM', KEYS[3], userId) -- issued 정리
     return {'NOT_JOINED'} -- 만료된 토큰이 있다는 것은, 만료 이후 대기열에 입장하지 않았음을 의미
 end
 
