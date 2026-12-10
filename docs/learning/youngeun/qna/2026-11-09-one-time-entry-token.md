@@ -1,7 +1,7 @@
 ---
 title: 한 번 구매한 사용자의 입장 토큰을 어떻게 무효화하는가
 date: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-11
 asker: kye
 level: 중급
 tags: [entry-token, jwt, idempotency, redis, queue, seat-hold, spring-event]
@@ -81,6 +81,19 @@ public void on(SeatHeldEvent event) {
 - C: 선점 INSERT에 인덱스 하나, 성공한 선점마다 ZREM 한 번. 좌석 조회는 그대로라 작다.
 - A: 토큰이 붙은 모든 요청, 특히 가장 많은 좌석 조회에 Redis 조회가 붙어 크다.
 - k6에서 한 토큰으로 선점 성공을 두 번 하는 시나리오가 없는지, k6가 서명하는 `jti`가 겹치지 않는지 확인한다. 적용 전후 결과는 측정 환경 기록에 구분해 적는다.
+
+### 추가 질문(2026-12-01): 거절 경로에서 issued 정리를 한 번 더 하는 방식
+이 노트의 "커밋 후 리스너" 안은 11/13에 바뀌었다. 지금은 선점 트랜잭션이 끝나 커넥션을 돌려준 뒤 `ConsumedEntryTokens.discard`를 직접 부른다(ADR 0053 결정 3). 실제 흐름은 다음과 같다.
+
+> 2026-12-11 갱신: ISE-317로 `ConsumedEntryTokens`를 없앴다. 지금은 같은 시점(트랜잭션 밖)에 `EntryTokenConsumed` 이벤트를 발행하고, 대기열의 `ConsumedEntryTokenListener`가 받아 정리한다. 아래 흐름에서 `discard` 호출은 이 이벤트 발행으로 읽는다. 측정은 `docs/design/reservation/entry-token-discard-timing-measure.md`.
+
+1. 첫 선점 성공: `SyncSeatHoldService.hold`가 선점을 commit한 뒤 `discard`를 부른다. `discard`는 `QueueService.discardEntryToken`을 부르고, Redis 예외가 나면 경고 로그만 남긴다. 실패하면 issued 기록이 남는다.
+2. 같은 토큰으로 다시 선점: Gateway는 서명·만료만 보므로 통과한다. 선점 트랜잭션 앞부분(`SeatHoldRules.precheck`)이 `seat_hold_requests`에서 같은 `jti`의 `REQUESTED`·`HELD` 행을 찾아 `ENTRY_TOKEN_USED`를 던진다.
+3. 거절하면서 정리: `decide()`의 `catch (BusinessException rejected)`가 오류 코드가 `ENTRY_TOKEN_USED`면 `discardEntryToken`을 한 번 더 부르고, 예외를 다시 던져 403으로 답한다. 동시에 들어온 두 요청이 고유 인덱스에 걸린 경우(`ConcurrentEntryTokenException` → `replayOrRejectUsedToken`)도 거절 전에 같은 정리를 부른다. 자동 배정(`decideAuto`)도 같다.
+
+여러 번 불러도 안전한 이유: `QueueService.discardEntryToken`은 Redis의 현재 발급 시각을 읽어 `EntryTokenJti.of(회차, 사용자, 발급 시각)`로 `jti`를 다시 계산하고, 요청에 온 `jti`와 같을 때만 `discard-token.lua`를 부른다. Lua는 그 발급 시각이 여전히 같은지 한 번 더 비교한 뒤 지운다. 사용자가 그사이 새 토큰을 받았다면 발급 시각이 달라 `jti`도 달라지므로 지우지 않는다. 기록이 없으면 아무 일도 하지 않는다.
+
+사용자 쪽에서 보면: 정리가 실패한 사용자가 다시 줄을 서려 하면 대기열은 아직 유효한 issued를 보고 이미 쓴 옛 토큰을 다시 준다. 그 토큰으로 선점하면 `ENTRY_TOKEN_USED`로 거절되면서 이때 issued가 지워진다. 프런트는 `ENTRY_TOKEN_USED`를 받으면 토큰을 지우고 "다시 줄 서기"로 안내하므로(ISE-207), 다음 진입부터는 새 번호표를 받는다.
 
 ## 이 프로젝트에서는
 - Gateway `EntryTokenPolicy`는 `GET /api/v1/schedules/{scheduleId}/seats`와 `POST /api/v1/schedules/{scheduleId}/reservations`(선점)만 입장 토큰을 확인한다. reservation-service는 지금 `X-Entry-Token`을 읽지 않는다.

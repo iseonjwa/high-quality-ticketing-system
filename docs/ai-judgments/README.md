@@ -34,7 +34,7 @@
 | [junhyun](junhyun/README.md) | 개별 기록 51건, 일지 5일 |
 | [kangmin](kangmin/README.md) | 개별 기록 128건, 일지 24일 |
 | [kwonwoo](kwonwoo/README.md) | 개별 기록 40건, 일지 13일 |
-| [youngeun](youngeun/README.md) | 개별 기록 4건, 일지 0일 |
+| [youngeun](youngeun/README.md) | 개별 기록 21건, 일지 6일 |
 
 ## 팀 공통 판단
 

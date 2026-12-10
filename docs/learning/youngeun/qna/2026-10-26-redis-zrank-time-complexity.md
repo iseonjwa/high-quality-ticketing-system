@@ -1,7 +1,7 @@
 ---
 title: Redis Sorted Set의 ZRANK는 시간 복잡도가 어떻게 되는가
 date: 2026-10-26
-updated: 2026-10-26
+updated: 2026-12-09
 asker: kye
 level: 중급
 tags: [redis, sorted-set, skiplist, waiting-queue]
@@ -40,6 +40,14 @@ ZADD, ZREM이 O(log N)인 것도 같은 이유다. 삽입·삭제 때 경로상�
 | ZRANGE (index 기준) | O(log N + M) | M은 반환 개수 |
 | ZPOPMIN count | O(log N × M) | M은 꺼내는 개수 |
 | ZCOUNT | O(log N) | span 덕분에 범위 안 개수를 세지 않는다 |
+
+### ZRANK와 ZCOUNT, 그리고 앱에서 뺄셈 (2026-12-09 추가)
+질문: "ZRANK가 ZCOUNT보다 빨라? ZCOUNT를 추가하는 것보다 그냥 밖에서 뺄셈을 시키는 게 더 빨라?"
+
+- 둘 다 O(log N)이다. ZRANK는 member의 score를 dict에서 찾고 skiplist를 한 번 내려가며 span을 더한다. ZCOUNT는 범위의 첫 원소와 마지막 원소를 각각 찾고 순위를 구해 빼는 방식이라 skiplist를 몇 번 더 내려간다(소스 `zcountCommand` 기준, 정확한 횟수는 미확인). 상수 배 차이라 수십만 명 규모에서도 마이크로초 단위다.
+- 실제 비용을 정하는 것은 명령 자체보다 네트워크 왕복이다. 앱 → Redis 한 번 왕복이 0.1ms 이상인데, Lua 스크립트 안에서 명령 하나를 더 실행하는 비용은 그보다 훨씬 작다. 순번 조회 Lua(`position.lua`)는 이미 한 번 왕복하므로, 그 안에 ZCOUNT를 넣어도 왕복 수는 늘지 않는다.
+- 앱에서 `seq - admitted`를 빼는 것은 Redis 작업이 0이라 가장 싸다. Redis는 명령을 단일 스레드로 처리하므로 아낀 만큼 다른 요청에 쓸 수 있다. 다만 초당 1,000건 × 수 마이크로초면 Redis CPU의 1% 안팎이라 지금 규모에서는 결정 이유가 되지 않는다.
+- 그래서 고르는 기준은 속도보다 정확도다. 줄 중간을 지우는 기능(대기 취소)이 없으면 두 결과가 같아 뺄셈이면 충분하고, 생기면 ZCOUNT가 맞는 값을 준다.
 
 ## 이 프로젝트에서는
 대기열을 Redis Sorted Set으로 두면(score = 진입 시각, member = 사용자 ID) "내 앞에 몇 명" 조회가 ZRANK 한 번이다. 대기자 100만 명이어도 skiplist 높이는 대략 log2(1,000,000) ≈ 20 수준이라 한 번의 호출은 충분히 빠르다.

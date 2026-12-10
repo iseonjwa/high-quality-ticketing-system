@@ -407,7 +407,7 @@ function planAfterConfirm(user) {
 }
 
 // 추가 예매는 대기열 진입부터 다시 한다.
-// Note: 선점이 성공하면 입장 토큰을 소모하고 대기열 issued에서 지운다(ADR 0053 결정 3, ConsumedEntryTokens). 그래서 다시 진입하면
+// Note: 선점이 성공하면 입장 토큰을 소모하고 대기열 issued에서 지운다(ADR 0053 결정 3, EntryTokenConsumed 이벤트). 그래서 다시 진입하면
 // enter.lua가 새 순번을 줘 줄 맨 뒤에 선다. 같은 토큰으로 바로 선점하면 403 ENTRY_TOKEN_USED라 토큰도 새로 받는다.
 // 고민 시간은 첫 예매의 think_ms를 다시 쓴다
 function startRebook(user) {
