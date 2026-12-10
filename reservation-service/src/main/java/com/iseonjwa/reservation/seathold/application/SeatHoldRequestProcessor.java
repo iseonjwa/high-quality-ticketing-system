@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +48,7 @@ public class SeatHoldRequestProcessor {
     private final SeatHoldRequestRepository requests;
     private final SeatHoldInventoryRepository inventory;
     private final SeatHolding seatHolding;
-    private final ConsumedEntryTokens consumedEntryTokens;
+    private final ApplicationEventPublisher events;
     private final SeatHoldConsumerMetrics metrics;
     private final Clock clock;
     private final Duration lockTimeout;
@@ -58,14 +59,14 @@ public class SeatHoldRequestProcessor {
      *                    기다리는 동안 그 스레드가 맡은 파티션의 뒤 메시지가 모두 멈춘다. 그래서 동기형보다 길게 두지 않는다
      */
     public SeatHoldRequestProcessor(ProcessedEventService processedEvents, SeatHoldRequestRepository requests,
-            SeatHoldInventoryRepository inventory, SeatHolding seatHolding, ConsumedEntryTokens consumedEntryTokens,
+            SeatHoldInventoryRepository inventory, SeatHolding seatHolding, ApplicationEventPublisher events,
             SeatHoldConsumerMetrics metrics, @Qualifier("commonAuditingClock") Clock clock,
             @Value("${seat-hold.consumer.lock-timeout:50ms}") Duration lockTimeout) {
         this.processedEvents = processedEvents;
         this.requests = requests;
         this.inventory = inventory;
         this.seatHolding = seatHolding;
-        this.consumedEntryTokens = consumedEntryTokens;
+        this.events = events;
         this.metrics = metrics;
         this.clock = clock;
         this.lockTimeout = lockTimeout;
@@ -98,9 +99,9 @@ public class SeatHoldRequestProcessor {
             return;
         }
         metrics.record(outcome.get());
-        if (outcome.get() == Outcome.HELD) {
-            // Note: 선점 트랜잭션이 끝나 커넥션을 돌려준 뒤 대기열 issued를 정리한다(ADR 0053, ISE-207). 실패해도 결과는 그대로다
-            consumedEntryTokens.discard(event.scheduleId(), event.userId(), event.entryTokenJti());
+        if (outcome.get() == Outcome.HELD && event.entryTokenJti() != null) {
+            // Note: 선점 트랜잭션이 끝나 커넥션을 돌려준 뒤 발행한다. 대기열이 받아 issued를 지운다(ADR 0053, ISE-207)
+            events.publishEvent(new EntryTokenConsumed(event.scheduleId(), event.userId(), event.entryTokenJti()));
         }
     }
 

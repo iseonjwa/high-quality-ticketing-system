@@ -13,6 +13,7 @@ import com.iseonjwa.reservation.seathold.domain.repository.EntryTokenAlreadyUsed
 import com.iseonjwa.reservation.seathold.domain.repository.SeatHoldRequestRepository;
 import com.iseonjwa.reservation.seathold.observability.SeatHoldMetrics;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -45,7 +46,7 @@ public class SyncSeatHoldService {
     private final SeatHolding seatHolding;
     private final SeatHoldRequestRepository seatHoldRequests;
     private final HeldReservationResults results;
-    private final ConsumedEntryTokens consumedEntryTokens;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
     private final TransactionTemplate writeTransaction;
     private final TransactionTemplate readTransaction;
@@ -55,7 +56,7 @@ public class SyncSeatHoldService {
     public SyncSeatHoldService(SeatHoldInventoryRepository inventory, ReservationRepository reservations,
             SeatHolding seatHolding,
             SeatHoldRequestRepository seatHoldRequests, HeldReservationResults results,
-            ConsumedEntryTokens consumedEntryTokens,
+            ApplicationEventPublisher events,
             @Qualifier("commonAuditingClock") Clock clock, PlatformTransactionManager transactionManager,
             HeldSeatPreCheck heldSeatPreCheck, SeatHoldMetrics metrics) {
         this.heldSeatPreCheck = heldSeatPreCheck;
@@ -68,14 +69,14 @@ public class SyncSeatHoldService {
         this.seatHolding = seatHolding;
         this.seatHoldRequests = seatHoldRequests;
         this.results = results;
-        this.consumedEntryTokens = consumedEntryTokens;
+        this.events = events;
         this.clock = clock;
     }
 
     /**
      * Note: 트랜잭션을 이 메서드 안에서 연다. 같은 멱등키의 다른 요청에 진 트랜잭션은 rollback-only가 되므로,
      * 먼저 커밋된 결과를 다시 읽는 일은 그 트랜잭션이 끝난 뒤 새 읽기 트랜잭션에서 해야 한다(ADR 0032, TS-3).
-     * 입장 토큰의 대기열 정리도 트랜잭션이 끝나 커넥션을 돌려준 뒤에 한다(ADR 0053, {@link ConsumedEntryTokens}).
+     * 입장 토큰 사용 이벤트도 트랜잭션이 끝나 커넥션을 돌려준 뒤에 발행한다(ADR 0053, {@link EntryTokenConsumed}).
      */
     public SyncHoldOutcome hold(HoldSeatsCommand command) {
         return hold(command, SeatHoldGate.OPEN);
@@ -181,8 +182,11 @@ public class SyncSeatHoldService {
         discardEntryToken(command.scheduleId(), command.userId(), command.entryTokenJti());
     }
 
+    // 대기열이 받아 issued를 지운다. 입장 토큰 없이 들어온 요청(테스트 등)은 알릴 것이 없다
     private void discardEntryToken(Long scheduleId, Long userId, String entryTokenJti) {
-        consumedEntryTokens.discard(scheduleId, userId, entryTokenJti);
+        if (entryTokenJti != null) {
+            events.publishEvent(new EntryTokenConsumed(scheduleId, userId, entryTokenJti));
+        }
     }
 
     private Decision holdInTransaction(HoldSeatsCommand command, List<Long> seatIds) {

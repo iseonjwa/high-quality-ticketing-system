@@ -1,7 +1,6 @@
 package com.iseonjwa.reservation.seathold.concurrency;
 
 import com.iseonjwa.reservation.queue.application.QueueService;
-import com.iseonjwa.reservation.seathold.application.ConsumedEntryTokens;
 import com.iseonjwa.reservation.seathold.application.HoldSeatsCommand;
 import com.iseonjwa.reservation.seathold.application.SeatHoldExpiryService;
 import com.iseonjwa.reservation.seathold.application.SyncSeatHoldService;
@@ -17,12 +16,10 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import javax.sql.DataSource;
 import java.net.URI;
@@ -47,9 +44,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 
 /**
  * 좌석 선점 부하 시나리오 L1·L2·L3·L6의 로컬 근사(docs/design/reservation/load-test-scenarios.md 3절)와,
@@ -103,22 +104,6 @@ class SeatHoldLoadTest {
     private static final long DISCARD_DELAY_MICROS = Long.parseLong(
             System.getenv().getOrDefault("SEATHOLD_LOAD_DISCARD_DELAY_US", "0"));
 
-    @TestConfiguration
-    static class DelayedEntryTokenCleanup {
-        @Bean
-        @Primary
-        ConsumedEntryTokens delayedConsumedEntryTokens(QueueService queue) {
-            return new ConsumedEntryTokens(queue) {
-                @Override
-                public void discard(long scheduleId, long userId, String entryTokenJti) {
-                    if (DISCARD_DELAY_MICROS > 0 && entryTokenJti != null) {
-                        java.util.concurrent.locks.LockSupport.parkNanos(DISCARD_DELAY_MICROS * 1_000);
-                    }
-                    super.discard(scheduleId, userId, entryTokenJti);
-                }
-            };
-        }
-    }
     private static final int PROBE_RATE = Integer.parseInt(
             System.getenv().getOrDefault("SEATHOLD_LOAD_PROBE_RATE", "0"));
     // 선점 대상 회차의 좌석 조회를 초당 이만큼 보낸다(열린 모델). 사용자가 좌석을 보고 고르는 흐름을 흉내 내고, 사전 거절이 읽는
@@ -146,6 +131,10 @@ class SeatHoldLoadTest {
     SyncSeatHoldService syncService;
     @Autowired
     SeatHoldExpiryService expiryService;
+    // 대기열 정리(Redis 호출) 직전에 지연을 넣는다. 정리를 어떤 방식으로 부르든(직접 호출·이벤트·AFTER_COMMIT) 마지막에 닿는
+    // 곳이라 방식끼리 같은 조건으로 비교된다(ISE-317)
+    @MockitoSpyBean
+    QueueService queue;
     @Value("${spring.datasource.url}")
     String dbUrl;
     @Value("${spring.datasource.username}")
@@ -164,6 +153,12 @@ class SeatHoldLoadTest {
         http = HttpClient.newBuilder().executor(Executors.newVirtualThreadPerTaskExecutor())
                 .connectTimeout(Duration.ofSeconds(1)).build();
         fixture = new SeatHoldFixture(jdbc);
+        if (DISCARD_DELAY_MICROS > 0) {
+            doAnswer(invocation -> {
+                LockSupport.parkNanos(DISCARD_DELAY_MICROS * 1_000);
+                return invocation.callRealMethod();
+            }).when(queue).discardEntryToken(anyLong(), anyLong(), any());
+        }
         warmUp();
     }
 
