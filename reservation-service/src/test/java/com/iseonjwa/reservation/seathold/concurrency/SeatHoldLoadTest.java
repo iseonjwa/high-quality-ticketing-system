@@ -262,17 +262,23 @@ class SeatHoldLoadTest {
     @Test
     void L9_일정_도착률_잠금_장애() throws Exception {
         var rates = System.getenv().getOrDefault("SEATHOLD_LOAD_RATES", "300,600");
+        // SEATHOLD_LOAD_L9_SPREAD=true면 인기 구역 쏠림 대신 전체 좌석에서 무작위로 고른다. 좌석을 넉넉히 두면 대부분 성공해
+        // 성공한 선점에서만 도는 일(입장 토큰 대기열 정리)의 비용을 재기 좋다(ISE-317). 좌석 수는 SEATHOLD_LOAD_L9_SEATS로 정한다
+        var spread = Boolean.parseBoolean(System.getenv().getOrDefault("SEATHOLD_LOAD_L9_SPREAD", "false"));
+        var seatCount = Integer.parseInt(System.getenv().getOrDefault("SEATHOLD_LOAD_L9_SEATS", "1000"));
         for (var rate : rates.split(",")) {
             for (var round = 0; round < repeat(); round++) {
                 var scheduleId = fixture.createOnSaleSchedule();
-                var seats = fixture.createSeatsInBulk(scheduleId, 1_000);
+                var seats = fixture.createSeatsInBulk(scheduleId, seatCount);
                 var probeScheduleId = probeSchedule();
                 var arrivalRate = Integer.parseInt(rate.trim());
                 // SEATHOLD_LOAD_L9_LOCKED=false면 잠금 장애 없이 같은 도착률만 준다(정상 오픈 피크에서 상한의 503을 본다)
                 var locked = Boolean.parseBoolean(System.getenv().getOrDefault("SEATHOLD_LOAD_L9_LOCKED", "true"));
-                var result = run(scheduleId, 0, Duration.ZERO, 0, Duration.ofSeconds(20), neighborSeats(seats, 100),
+                var chooser = spread ? randomSeats(seats) : neighborSeats(seats, 100);
+                var result = run(scheduleId, 0, Duration.ZERO, 0, Duration.ofSeconds(20), chooser,
                         probeScheduleId, locked ? seats.subList(0, 20) : null, arrivalRate);
-                report("L9", result, scheduleId, Map.of("rate", arrivalRate, "round", round + 1, "locked", locked));
+                report("L9", result, scheduleId, Map.of("rate", arrivalRate, "round", round + 1, "locked", locked,
+                        "spread", spread, "seats", seatCount));
             }
         }
     }
