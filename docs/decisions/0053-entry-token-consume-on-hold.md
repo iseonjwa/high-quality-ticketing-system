@@ -1,6 +1,6 @@
 # 0053. 입장 토큰은 좌석 선점이 성공한 순간 소모하고, 소모 여부는 선점 트랜잭션의 DB 고유 제약으로 확인한다
 
-- 상태: 채택 (2026-11-14. 결정 1은 11/12 팀 회의 확정. 결정 2~4는 #558·#577·#593으로 구현, 결정 3은 대기열 담당 제안으로 11/13 바뀜. 결정 5 프런트는 구현 남음)
+- 상태: 채택 (2026-11-14. 결정 1은 11/12 팀 회의 확정. 결정 2~4는 #558·#577·#593으로 구현, 결정 3은 대기열 담당 제안으로 11/13 바뀌고, 12/11 ISE-317로 트랜잭션 밖 이벤트 발행으로 바뀜. 결정 5 프런트는 구현 남음)
 - 날짜: 2026-11-12
 - 결정자: 팀 회의(소모 시점), 이강민(처리 방식 초안)
 - 관련 AI 판단: [팀 결정: A안(선점 성공 시 소모)](../ai-judgments/kangmin/2026-11-12-entry-token-consume-on-hold-team-decision.md), [11/9 선점 시 소모 수용](../ai-judgments/kangmin/2026-11-09-entry-token-consume-on-hold.md)
@@ -20,11 +20,13 @@
    - `seat_hold_requests`에 `entry_token_jti` 열과 고유 인덱스를 둔다. 동기형 선점은 성공한 선점만 행을 남기고, 추첨 선점은 `NULL`이라(입장 토큰 없음) 서로 막지 않는다.
    - `SyncSeatHoldService.hold`는 멱등 재요청(`replay`) 확인 **뒤**, 좌석 잠금 **전**에 같은 `jti`의 행이 있으면 거절한다. 동시 요청은 고유 인덱스 위반으로 거절하고, `request_id` 고유 위반과는 제약 이름으로 구분한다.
 3. **소모 뒤에는 대기열 `issued`에서 그 사용자를 지운다.** 지우지 않으면 `enter.lua`·`issue-token.lua`가 같은(이미 쓴) 토큰을 다시 줘 최대 10분 동안 다시 줄을 설 수 없다.
-   - 선점 쪽이 선점 트랜잭션이 끝나 DB 커넥션을 돌려준 **뒤, 트랜잭션 밖에서** `QueueService.discardEntryToken(scheduleId, userId, jti)`를 부른다(동기형은 응답 전, 접수형은 소비자가 `HELD`를 커밋한 뒤). 선점 쪽은 `queue.application`의 `QueueService`만 쓴다(seathold → queue 한 방향).
+   - 선점 쪽은 선점 트랜잭션이 끝나 DB 커넥션을 돌려준 **뒤, 트랜잭션 밖에서** `EntryTokenConsumed(scheduleId, userId, jti)` 이벤트를 발행한다(동기형은 응답 전, 접수형은 소비자가 `HELD`를 커밋한 뒤). 대기열의 `ConsumedEntryTokenListener`가 `@EventListener`로 같은 스레드에서 받아 `QueueService.discardEntryToken`을 부른다. 동기 실행이라 응답이 나갈 때 정리가 끝나 있다.
+   - 의존 방향은 queue → seathold(이벤트 타입)다. 선점 쪽은 대기열을 모르고 "토큰을 썼다"는 사실만 알린다. 11/13~12/10에는 선점 쪽이 `QueueService`를 직접 불렀다(seathold → queue).
    - 대기열은 `issued`의 기록이 넘겨받은 `jti`와 같을 때만 지운다(Lua로 확인 후 삭제). 기록이 없거나 다른 토큰이면 아무 일도 하지 않아 여러 번 불러도 된다. 옛 토큰으로 늦게 온 요청이 새로 받은 입장 기록을 지우지 않게 하기 위해서다.
    - `ENTRY_TOKEN_USED`로 거절할 때도 한 번 더 부른다(앞선 정리가 실패한 경우를 푼다).
-   - 정리는 실패해도 되는 뒷정리라 호출 쪽이 `RuntimeException` 전체를 잡아 경고 로그만 남긴다. 잡지 않으면 이미 커밋된 선점이 500으로 응답된다(`ConsumedEntryTokens`).
-   - 11/12 초안은 선점 커밋 뒤 `@TransactionalEventListener(AFTER_COMMIT)` 리스너였다. 11/13 대기열 담당 제안으로 바꿨다(아래 "검토한 대안").
+   - 정리는 실패해도 되는 뒷정리라 호출 쪽이 `RuntimeException` 전체를 잡아 경고 로그만 남긴다. 잡지 않으면 이미 커밋된 선점이 500으로 응답된다(`ConsumedEntryTokenListener`).
+   - 11/12 초안은 선점 커밋 뒤 `@TransactionalEventListener(AFTER_COMMIT)` 리스너였다. 11/13 대기열 담당 제안으로 트랜잭션 밖 직접 호출로 바꿨고, 12/11 ISE-317로 같은 시점에 이벤트를 발행하는 방식으로 바꿨다(아래 "검토한 대안").
+   - 트랜잭션 밖에서 실행되는지는 `EntryTokenDiscardOutsideTransactionTest`가 지킨다. 측정 결과는 [정리 시점 세 방식 비교](../design/reservation/entry-token-discard-timing-measure.md)에 있다.
 4. **거절 응답은 403 `ENTRY_TOKEN_USED`(새 코드)다(#593으로 구현, 11/14 확정).** 상태 코드는 사용자가 할 일로 나눈다. 403은 입장 자격 문제라 토큰을 지우고 줄을 다시 서야 하는 경우(Gateway의 만료·위조 `ENTRY_TOKEN_INVALID`와 같은 갈래), 409는 좌석 상태 문제라 다른 좌석을 고르면 되는 경우(`SEAT_ALREADY_HELD`)다. 이미 쓴 토큰은 다른 좌석을 골라도 또 거절되므로 403에 둔다. 세부 원인은 코드 이름으로 구분한다.
 5. **프런트는 선점 201을 받으면 저장한 입장 토큰을 지운다.** `ENTRY_TOKEN_USED`는 `ENTRY_TOKEN_INVALID`와 같이 처리하고, 결제 실패·시간 초과 화면의 [좌석 다시 고르기]는 "다시 줄 서기"로 안내한다.
 
@@ -38,6 +40,8 @@
   - 대기열 `issued`만 지움: Gateway가 `issued`를 보지 않아 이미 받은 토큰을 막지 못한다.
 - `issued` 정리 방법
   - 동기 `@TransactionalEventListener(AFTER_COMMIT)` 리스너(11/12 초안): 선점 코드가 대기열을 직접 부르지 않는다. 다만 커밋 뒤, DB 커넥션을 반납하기 **전에** 실행돼 Redis 정리 시간(평소 수 ms, 느리면 시한 200ms까지) 동안 커넥션을 더 잡는다. 커넥션 대기 시한을 1초로 줄인 피크(ISE-196)에서 풀을 압박하고, 거절 경로에서 부르기 어렵다.
+    - 12/10~11 로컬 측정(풀 5, 정리 지연 50ms): 성공 위주 초당 80건에서 커넥션 쥐는 시간이 33 → 70ms로 늘어 응답 p50 95 → 1,029ms, 503 약 8%였다. 쏠림(성공 3%)에서도 처리량이 약 18% 줄었다. 트랜잭션 밖 방식은 503이 0이었다.
+  - 트랜잭션 밖 직접 호출(11/13~12/10): 커넥션 문제는 없다. 선점 쪽이 대기열 메서드를 직접 알아야 하고(seathold → queue), 정리 예외 처리가 선점 쪽(`ConsumedEntryTokens`)에 있었다. 같은 측정에서 이벤트 방식과 성능 차이가 없어(회차별 비율 0.97~1.17), 선점이 대기열을 모르게 하는 쪽을 골랐다.
   - `TransactionSynchronization.afterCommit` 안에서 호출: 리스너와 같이 커넥션을 잡은 채로 돌아 바꾼 이유가 없어진다.
   - 비동기 정리(이벤트 발행 뒤 별도 소비): 응답이 나갈 때 정리가 끝나 있지 않아, 바로 대기열로 가면 같은 토큰을 다시 받는 틈이 생긴다.
 - 거절 코드

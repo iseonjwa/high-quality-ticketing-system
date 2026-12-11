@@ -10,6 +10,7 @@ import com.iseonjwa.reservation.seathold.observability.SeatHoldMetrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Clock;
@@ -45,7 +46,7 @@ class SyncSeatHoldPreRejectTest {
     @BeforeEach
     void setUp() {
         service = new SyncSeatHoldService(inventory, mock(ReservationRepository.class), mock(SeatHolding.class),
-                requests, mock(HeldReservationResults.class), mock(ConsumedEntryTokens.class), Clock.systemUTC(),
+                requests, mock(HeldReservationResults.class), mock(ApplicationEventPublisher.class), Clock.systemUTC(),
                 transactions, preCheck, new SeatHoldMetrics(registry));
     }
 
