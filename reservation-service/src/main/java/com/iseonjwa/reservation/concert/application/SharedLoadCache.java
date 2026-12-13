@@ -69,8 +69,9 @@ final class SharedLoadCache<K, V> {
                 entries.remove(key, mine);
             }
             return value;
-        } catch (RuntimeException e) {
-            // 실패는 남기지 않는다. 기다리던 요청은 같은 예외를 받고, 다음 요청이 다시 읽는다
+        } catch (RuntimeException | Error e) {
+            // 실패는 남기지 않는다. 기다리던 요청은 같은 예외를 받고, 다음 요청이 다시 읽는다.
+            // Note: Error도 같이 정리한다. 놓치면 완료되지 않은 항목이 맵에 남아 만료되지도 않고, 그 키의 이후 요청이 모두 join에서 멈춘다
             entries.remove(key, mine);
             mine.value().completeExceptionally(e);
             throw e;
@@ -82,6 +83,9 @@ final class SharedLoadCache<K, V> {
             return future.join();
         } catch (CompletionException e) {
             if (e.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            if (e.getCause() instanceof Error cause) {
                 throw cause;
             }
             throw e;
