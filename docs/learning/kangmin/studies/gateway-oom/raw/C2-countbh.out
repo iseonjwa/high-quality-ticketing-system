@@ -1,0 +1,7 @@
+03:34:32.248 회차 C2-countbh INFLIGHT_ENABLED=false INFLIGHT_MAX=64 AUTH_IGNORE=[] SID=1 커밋 87bcbada Merge pull request #752 from iseonjwa/kangmin/fork-sync-main
+03:34:53.508 gateway 컨테이너 3a9df20f0f1d7e5453c2d9e30265ca627032570bb4fe51b62866442cb88d5e2d
+03:35:19.999 웜업 100/s 60초
+03:36:27.870 웜업 끝 exit=0
+03:36:37.965 본 측정 시작 1000,0,2000,0,3000
+03:39:40.314 본 측정 끝 exit=99
+03:40:05.408 끝 RestartCount=0 OOMKilled=false

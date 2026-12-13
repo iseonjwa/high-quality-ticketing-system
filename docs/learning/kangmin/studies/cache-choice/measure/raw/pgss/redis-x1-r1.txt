@@ -1,0 +1,29 @@
+150|0.1|BEGIN
+127|1.6|UPDATE outbox_events SET claimed_until = $1 WHERE id = ANY(ARRAY(     SELECT o.id FROM outbox_events o     WHERE o.status = 'PENDING' AND o.next_attempt_at <= $2       AND (o.claimed_until IS NULL OR o.claimed_until <= $3)       AND NOT EXISTS (SELECT 1 FROM outbox_events earlier                       WHERE earlier.message_key = o.message_key AND earlier.status = 'PENDING'                         AND earlier.id < o.id)       AND NOT EXISTS (SELECT 1 FROM outbox_events failed                       WHERE failed.message_key = o.message_key AND failed.status = 'FAILED'                         AND failed.id < o.id)     ORDER BY o.id     LIMIT $4     FOR UPDATE OF o SKIP LOCKED)) RETURNING id, event_id, topic, message_key, event_type, payload::text AS payload, attempts
+116|10.1|select s1_0.id,s1_0.concert_id,s1_0.created_at,s1_0.created_by,s1_0.deleted_at,s1_0.deleted_by,s1_0.hold_minutes,s1_0.max_per_user,s1_0.open_at,s1_0.starts_at,s1_0.updated_at,s1_0.updated_by,s1_0.venue_id,v1_0.id,v1_0.created_at,v1_0.created_by,v1_0.deleted_at,v1_0.deleted_by,v1_0.name,v1_0.updated_at,v1_0.updated_by,s1_0.version from schedules s1_0 join venues v1_0 on v1_0.id=s1_0.venue_id and (v1_0.deleted_at IS NULL) join concerts c1_0 on c1_0.id=s1_0.concert_id and (c1_0.deleted_at IS NULL) where (s1_0.deleted_at IS NULL) and c1_0.id=$1 order by s1_0.starts_at
+116|1.4|BEGIN READ ONLY
+116|4.3|select c1_0.id,c1_0.created_at,c1_0.created_by,c1_0.deleted_at,c1_0.deleted_by,c1_0.description,c1_0.title,c1_0.updated_at,c1_0.updated_by,c1_0.version from concerts c1_0 where c1_0.id=$1 and (c1_0.deleted_at IS NULL)
+63|2.5|SELECT e.id, e.lottery_id, l.schedule_id, e.user_id, e.quantity FROM lottery_entries e JOIN lotteries l ON l.id = e.lottery_id WHERE e.status = 'WON' AND e.reservation_id IS NULL AND l.status = 'DRAWN'   AND e.id NOT IN ($1) ORDER BY e.draw_rank, e.id LIMIT 1 FOR UPDATE OF e SKIP LOCKED
+63|2.7|SELECT id   FROM reservations  WHERE status = 'HELD'    AND hold_expires_at <= $1    AND id NOT IN ($2)  ORDER BY hold_expires_at, id  LIMIT 1    FOR UPDATE SKIP LOCKED
+63|1.3|SELECT id FROM lotteries WHERE status = 'DRAWN' AND now() < draw_at + interval '30 minutes' AND deleted_at IS NULL ORDER BY id
+12|0.4|UPDATE seat_hold_requests    SET status = $4, reason_code = $5, updated_at = $1  WHERE request_id IN (        SELECT request_id FROM seat_hold_requests         WHERE status = $6           AND created_at <= $2         ORDER BY created_at         LIMIT $3           FOR UPDATE SKIP LOCKED)
+6|0.1|UPDATE lottery_entries e SET status = $1, updated_at = now() FROM lotteries l WHERE e.lottery_id = l.id AND l.status = $2 AND l.draw_at + interval $3 <= now()   AND e.status = $4
+6|0.0|UPDATE lotteries SET status = $1, updated_at = now() WHERE status = $2 AND entry_end_at <= now() AND deleted_at IS NULL
+6|0.1|SELECT l.id FROM lotteries l WHERE l.status = $1 AND l.deleted_at IS NULL   AND EXISTS (SELECT $2 FROM lottery_entries e               WHERE e.lottery_id = l.id AND e.status = $3) ORDER BY l.draw_at, l.id
+6|0.1|SELECT id FROM lotteries WHERE status = $1 AND draw_at <= now() AND deleted_at IS NULL ORDER BY draw_at, id
+2|0.3|SELECT c.oid, a.attnum, a.attname, c.relname, n.nspname, a.attnotnull OR (t.typtype = $1 AND t.typnotnull), a.attidentity != $2 OR pg_catalog.pg_get_expr(d.adbin, d.adrelid) LIKE $3 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON (c.relnamespace = n.oid) JOIN pg_catalog.pg_attribute a ON (c.oid = a.attrelid) JOIN pg_catalog.pg_type t ON (a.atttypid = t.oid) LEFT JOIN pg_catalog.pg_attrdef d ON (d.adrelid = a.attrelid AND d.adnum = a.attnum) JOIN (SELECT $4 AS oid , $5 AS attnum) vals ON (c.oid = vals.oid AND a.attnum = vals.attnum) where c.oid in ($6)
+2|0.0|select s1_0.id,s1_0.concert_id,s1_0.created_at,s1_0.created_by,s1_0.deleted_at,s1_0.deleted_by,s1_0.hold_minutes,s1_0.max_per_user,s1_0.open_at,s1_0.starts_at,s1_0.updated_at,s1_0.updated_by,s1_0.venue_id,s1_0.version from schedules s1_0 where (s1_0.deleted_at IS NULL) and s1_0.open_at<=$1 and s1_0.starts_at>$2 order by s1_0.open_at
+1|0.0|SELECT COALESCE(CAST(EXTRACT($1 FROM now() - MIN(draw_at)) AS bigint), $2) FROM lotteries WHERE status = $3 AND deleted_at IS NULL
+1|0.3|with s as (select query, calls, total_exec_time from pg_stat_statements
+            where dbid=(select oid from pg_database where datname=$1))
+ select
+  coalesce(sum(calls) filter (where query ilike $2 and query ilike $3 and query not ilike $4),$5),
+  coalesce(sum(calls) filter (where query ilike $6 and query ilike $7 and query ilike $8),$9),
+  coalesce(sum(calls),$10), round(coalesce(sum(total_exec_time),$11)::numeric,$12)
+ from s where query not ilike $13
+1|0.1|SELECT pg_stat_statements_reset()
+1|0.0|SELECT count(*) FROM lottery_entries WHERE status = $1 AND deleted_at IS NULL
+1|0.0|SELECT count(*) FROM lotteries WHERE status <> $1 AND deleted_at IS NULL
+1|0.0|SELECT l.id FROM lotteries l WHERE l.status = $1 AND l.deleted_at IS NULL   AND NOT EXISTS (SELECT $2 FROM lottery_entries e                   WHERE e.lottery_id = l.id AND e.status IN ($3, $4, $5)) ORDER BY l.draw_at, l.id
+1|0.1|SELECT c.oid, a.attnum, a.attname, c.relname, n.nspname, a.attnotnull OR (t.typtype = $1 AND t.typnotnull), a.attidentity != $2 OR pg_catalog.pg_get_expr(d.adbin, d.adrelid) LIKE $3 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON (c.relnamespace = n.oid) JOIN pg_catalog.pg_attribute a ON (c.oid = a.attrelid) JOIN pg_catalog.pg_type t ON (a.atttypid = t.oid) LEFT JOIN pg_catalog.pg_attrdef d ON (d.adrelid = a.attrelid AND d.adnum = a.attnum) JOIN (SELECT $4 AS oid , $5 AS attnum UNION ALL SELECT $6, $7 UNION ALL SELECT $8, $9 UNION ALL SELECT $10, $11 UNION ALL SELECT $12, $13) vals ON (c.oid = vals.oid AND a.attnum = vals.attnum) where c.oid in ($14,$15)
+1|0.0|SELECT count(*) FROM schedule_seats WHERE grade = $1 AND deleted_at IS NULL

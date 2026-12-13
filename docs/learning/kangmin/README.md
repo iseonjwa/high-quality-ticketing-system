@@ -4,6 +4,8 @@
 
 학습 가이드: [lottery 코드 리뷰 가이드(이슈·커밋 순서)](lottery-review/README.md)
 
+개인 실험 기록(프로젝트 종료 뒤): [studies](studies/README.md)
+
 ## 질문 노트
 
 | 날짜 | 질문 | 노트 |

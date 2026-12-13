@@ -1,0 +1,38 @@
+[redisdown-none] lottery=20 rates=100 stage=20s start=2026-12-09T02:59:28Z
+Error response from daemon: container 0ab0a0fd4c8ce3b596f6f3fb7afc9f545d20f585df49eb9a665fde079f580230 is not running
+[redisdown-none] end=2026-12-09T02:59:51Z
+rows|2001
+distinct_users|2001
+dup_users|0
+[redisback-none] lottery=21 rates=100 stage=20s start=2026-12-09T02:59:57Z
+[redisback-none] end=2026-12-09T03:00:20Z
+rows|2001
+distinct_users|2001
+dup_users|0
+[redisdown-redisson] lottery=23 rates=100 stage=20s start=2026-12-09T03:01:55Z
+Error response from daemon: container 0ab0a0fd4c8ce3b596f6f3fb7afc9f545d20f585df49eb9a665fde079f580230 is not running
+[redisdown-redisson] end=2026-12-09T03:02:19Z
+rows|0
+distinct_users|0
+dup_users|0
+[redisback-redisson] lottery=24 rates=100 stage=20s start=2026-12-09T03:02:26Z
+[redisback-redisson] end=2026-12-09T03:02:49Z
+rows|2001
+distinct_users|2001
+dup_users|0
+redis cmdstat_publish:calls=2231,usec=2527,usec_per_call=1.13,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=4915,usec=203994,usec_per_call=41.50,rejected_calls=0,failed_calls=2
+ALTER TABLE
+[nounique-none] lottery=26 rates=800 stage=30s start=2026-12-09T03:04:10Z
+[nounique-none] end=2026-12-09T03:04:42Z
+rows|26339
+distinct_users|24000
+dup_users|2339
+[nounique-redisson] lottery=28 rates=800 stage=30s start=2026-12-09T03:05:56Z
+[nounique-redisson] end=2026-12-09T03:06:32Z
+rows|20919
+distinct_users|20919
+dup_users|0
+redis cmdstat_publish:calls=23092,usec=21417,usec_per_call=0.93,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=50279,usec=1329222,usec_per_call=26.44,rejected_calls=0,failed_calls=0,slowlog_count=3,slowlog_time_ms_sum=40.85,slowlog_time_ms_max=16.25
+EXTRA_DONE

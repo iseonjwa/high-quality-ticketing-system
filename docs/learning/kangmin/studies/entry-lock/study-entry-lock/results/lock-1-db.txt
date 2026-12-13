@@ -1,0 +1,5 @@
+rows|39002
+distinct_users|39002
+dup_users|0
+redis cmdstat_publish:calls=42883,usec=26685,usec_per_call=0.62,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=93014,usec=2090727,usec_per_call=22.48,rejected_calls=0,failed_calls=0

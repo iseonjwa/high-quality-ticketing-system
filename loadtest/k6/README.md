@@ -262,6 +262,7 @@ docker exec iseonjwa-redis-1 redis-cli ZCARD "queue:{8}:waiting"
 | `OPEN_AT` | 없음 | O1: `SCHEDULE_ID`를 줄 때 그 회차의 오픈 시각(ISO-8601 UTC). 지금 + 30초 이상, 지금 + `PRE_OPEN_SECONDS` + 10초 이하여야 한다(setup이 검사). `PRE_OPEN_SECONDS`는 발생기에서 `$(( $(date -d "$OPEN_AT" +%s) - $(date +%s) ))`로 맞춘다 |
 | `VUS` / `ITERATIONS` | 100 / 10 | A0: 동시 사용자 수와 사용자당 요청 수. 필요한 좌석은 `VUS × ITERATIONS`석이다. O1 예외: `ITERATIONS`(기본 1)는 예외 사례 묶음을 도는 횟수다 |
 | `SOLDOUT_REFRESH_SECONDS` / `SOLDOUT_REFRESH_COUNT` | 30 / 10 | O1 v2: `after_soldout`이 `refresh`·`stay`인 사용자가 매진을 본 뒤 다시 부르는 간격(초)과 횟수. 값은 가정이다 |
+| `HOT_RATIO` | 0.7 | O1: 균일 사용자(CSV 없음)가 앞쪽에서 고르는 비율. `map`은 응답 앞 10%, `auto`는 구역 A~C다. 기본값은 지금 동작과 같고, 0이면 쏠림 없이 고른다 |
 
 새 시나리오가 변수를 더하면 `run.sh`의 `PASS_ENV` 목록에도 더한다. Docker가 목록에 있는 변수만 컨테이너로 넘긴다.
 

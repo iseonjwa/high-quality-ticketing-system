@@ -97,6 +97,8 @@ const CSV_V2_TEXT_COLUMNS = ['after_soldout'];
 // 매진 뒤 refresh·stay의 간격(초)과 횟수. 초안의 "매진 뒤에도 좌석 화면을 30초마다 새로고침"(가정)을 기본으로 둔다
 const SOLDOUT_REFRESH_SECONDS = numberEnv('SOLDOUT_REFRESH_SECONDS', 30);
 const SOLDOUT_REFRESH_COUNT = numberEnv('SOLDOUT_REFRESH_COUNT', 10);
+// 균일 사용자가 앞쪽(map은 앞 10%, auto는 구역 A~C)에서 고르는 비율. 기본 0.7은 지금 동작과 같고, 0이면 쏠림 없음이다
+const HOT_RATIO = numberEnv('HOT_RATIO', 0.7);
 
 // Note: SharedArray는 VU마다 복사하지 않고 한 번 읽은 CSV를 모든 VU가 나눠 본다. 3,000행도 VU 1,000개가 따로 들면 메모리가 낭비된다
 const csvRows = __ENV.USERS_CSV ? new SharedArray('o1-users', () => parseUsersCsv(open(__ENV.USERS_CSV))) : null;
@@ -739,7 +741,7 @@ function takePartitionedSeats(user, data) {
 function chooseAutoCriteria(user) {
   const count = seatCountFor(user);
   if (user.profile.zone === null) {
-    const hot = Math.random() < 0.7;
+    const hot = Math.random() < HOT_RATIO;
     const index = Math.floor(Math.random() * (hot ? AUTO_HOT_SECTIONS : AUTO_SECTIONS));
     user.autoBody = { section: String.fromCharCode(65 + index), quantity: count };
   } else {
@@ -773,7 +775,7 @@ function pickSeats(user, body) {
   const profile = user.profile;
   const count = seatCountFor(user);
   if (profile.zone === null) {
-    return pickSeatsFromMap(body, count);
+    return pickSeatsFromMap(body, count, HOT_RATIO);
   }
   let seatIds = pickSeatsInZone(body, count, user.zone);
   if (seatIds.length === 0 && profile.onConflict === 'any_zone' && user.zone !== 'ANY') {

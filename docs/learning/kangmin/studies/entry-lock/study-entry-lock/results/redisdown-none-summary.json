@@ -1,0 +1,203 @@
+{
+    "root_group": {
+        "groups": {},
+        "checks": {},
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "metrics": {
+        "http_req_duration": {
+            "p(95)": 13.709802449999986,
+            "p(99)": 32.99295975999999,
+            "max": 86.292667,
+            "avg": 5.14947753526221,
+            "med": 3.29685
+        },
+        "http_req_duration{expected_response:true}": {
+            "max": 75.798316,
+            "avg": 4.93044652873563,
+            "med": 3.137494,
+            "p(95)": 13.22077,
+            "p(99)": 32.939752
+        },
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "http_reqs": {
+            "count": 2212,
+            "rate": 110.58551798596979
+        },
+        "vus_max": {
+            "value": 50,
+            "min": 50,
+            "max": 50
+        },
+        "entry_results{stage:100,code:201}": {
+            "count": 2001,
+            "rate": 100.03689940774211,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "entry_results{stage:100,code:500:INTERNAL_SERVER_ERROR}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "entry_results{stage:100,code:network}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "dropped_iterations{scenario:r100}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "iterations": {
+            "count": 2001,
+            "rate": 100.03689940774211
+        },
+        "entry_results{stage:100,code:409:LOTTERY_ENTRY_LOCK_TIMEOUT}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "entry_results{stage:100,code:503:SERVICE_UNAVAILABLE}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "http_req_blocked": {
+            "p(95)": 0.04995249999999881,
+            "p(99)": 0.5214657899999999,
+            "max": 45.3005,
+            "avg": 0.051885865280289385,
+            "med": 0.0054255
+        },
+        "entry_results": {
+            "count": 2212,
+            "rate": 110.58551798596979
+        },
+        "http_req_sending": {
+            "p(95)": 0.06192399999999989,
+            "p(99)": 0.2093534799999965,
+            "max": 1.34155,
+            "avg": 0.04158482323688976,
+            "med": 0.0377725
+        },
+        "http_req_failed": {
+            "passes": 211,
+            "fails": 2001,
+            "value": 0.09538878842676311
+        },
+        "entry_results{stage:100,code:other}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "vus": {
+            "max": 4,
+            "value": 0,
+            "min": 0
+        },
+        "data_sent": {
+            "count": 559636,
+            "rate": 27978.136050450357
+        },
+        "data_received": {
+            "count": 753230,
+            "rate": 37656.56858615372
+        },
+        "http_req_receiving": {
+            "med": 0.25204150000000003,
+            "p(95)": 0.8677625499999995,
+            "p(99)": 2.5900462899999703,
+            "max": 18.721824,
+            "avg": 0.36929216365280254
+        },
+        "entry_duration{stage:100}": {
+            "max": 86.292667,
+            "avg": 5.14947753526221,
+            "med": 3.29685,
+            "p(95)": 13.709802449999986,
+            "p(99)": 32.99295975999999,
+            "thresholds": {
+                "p(95)>=0": false
+            }
+        },
+        "entry_duration{stage:100,kind:dup}": {
+            "max": 86.292667,
+            "avg": 5.805886213270144,
+            "med": 3.699525,
+            "p(95)": 14.984807449999995,
+            "p(99)": 33.532788050000185,
+            "thresholds": {
+                "p(95)>=0": false
+            }
+        },
+        "entry_duration": {
+            "max": 86.292667,
+            "avg": 5.14947753526221,
+            "med": 3.29685,
+            "p(95)": 13.709802449999986,
+            "p(99)": 32.99295975999999
+        },
+        "entry_results{stage:100,code:409:LOTTERY_ALREADY_ENTERED}": {
+            "count": 211,
+            "rate": 10.548618578227678,
+            "thresholds": {
+                "count>=0": false
+            }
+        },
+        "iteration_duration": {
+            "avg": 5.71830063918042,
+            "med": 3.730493,
+            "p(95)": 15.097313,
+            "p(99)": 35.905599,
+            "max": 89.030471
+        },
+        "http_req_connecting": {
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0.39366377999999663,
+            "max": 44.938008,
+            "avg": 0.038757379294755895
+        },
+        "http_req_waiting": {
+            "max": 86.207412,
+            "avg": 4.738600548372515,
+            "med": 2.980114,
+            "p(95)": 13.384178449999993,
+            "p(99)": 29.359615649999974
+        },
+        "entry_results{stage:100,code:503:LOTTERY_ENTRY_LOCK_UNAVAILABLE}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=0": false
+            }
+        }
+    }
+}

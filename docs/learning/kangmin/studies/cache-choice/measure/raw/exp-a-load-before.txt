@@ -1,0 +1,14 @@
+Wed Dec  9 11:11:29 KST 2026
+entrylock-postgres-1 Up 9 seconds (healthy)
+entrylock-redis-1 Up 9 seconds (healthy)
+iseonjwa-test-postgres-payment-1 Up About a minute (healthy)
+iseonjwa-test-postgres-reservation-1 Up About a minute (healthy)
+iseonjwa-test-postgres-1 Up About a minute (healthy)
+iseonjwa-test-redis-1 Up About a minute (healthy)
+CONTAINER ID   NAME                                   CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O   PIDS
+e4b5e55cceb3   entrylock-postgres-1                   0.02%     66.03MiB / 15.42GiB   0.42%     1.57kB / 126B     0B / 0B     6
+0ab0a0fd4c8c   entrylock-redis-1                      0.27%     10.1MiB / 15.42GiB    0.06%     1.82kB / 126B     0B / 0B     6
+0b6f3080135a   iseonjwa-test-postgres-payment-1       4.36%     109.1MiB / 15.42GiB   0.69%     2.16kB / 126B     0B / 0B     6
+613aea25e8c6   iseonjwa-test-postgres-reservation-1   4.96%     98.62MiB / 15.42GiB   0.62%     259kB / 247kB     0B / 0B     6
+e30584470ca4   iseonjwa-test-postgres-1               2.73%     69.4MiB / 15.42GiB    0.44%     1.69kB / 126B     0B / 0B     6
+7adbb634ebb0   iseonjwa-test-redis-1                  0.13%     14.48MiB / 15.42GiB   0.09%     46.1kB / 19.3kB   0B / 0B     6
