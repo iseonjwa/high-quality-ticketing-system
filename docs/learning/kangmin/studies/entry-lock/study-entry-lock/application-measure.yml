@@ -1,0 +1,88 @@
+server:
+  port: 8082
+spring:
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: jdbc:postgresql://postgres:5432/reservation
+    username: test
+    password: test-only-password
+    hikari:
+      # 배포 설정(config-repo/reservation-service.yml)과 같은 값
+      maximum-pool-size: 5
+      connection-timeout: 1000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: redis
+      port: 6379
+      timeout: 1s
+  kafka:
+    producer:
+      properties:
+        # config-repo/reservation-service.yml과 같다. 릴레이 전송 시한(12초) 안에 들어와야 기동한다
+        delivery.timeout.ms: 10000
+        max.block.ms: 2000
+    listener:
+      auto-startup: false
+    # 테스트에는 브로커가 없다. 토픽 선언(NewTopic)으로 기동 때 브로커에 붙으려다 기다리지 않게 한다
+    admin:
+      auto-create: false
+management:
+  tracing:
+    export:
+      zipkin:
+        enabled: false
+eureka:
+  client:
+    enabled: false
+queue:
+  admit-per-second: 50
+  entry-token-ttl: 10m
+  poll-min: 3s
+  poll-max: 10s
+  poll-jitter-ratio: 0.2
+  admission-enabled: false
+  admission-interval: 500ms
+  cleanup-limit: 500
+  schedule-cache-refresh: 30s
+  schedule-cache-look-ahead: 1h
+  key-retention-after-start: 1h
+  turn-ttl: 1m
+  redis:
+    # config-repo/reservation-service.yml과 같은 값이다. 테스트 호출 수가 최소 호출 수(500)보다 훨씬 적어 열리지 않는다
+    circuit-breaker:
+      sliding-window-size: 10
+      minimum-number-of-calls: 500
+      failure-rate-threshold: 50
+      slow-call-duration-threshold: 100ms
+      slow-call-rate-threshold: 80
+      wait-duration-in-open-state: 5s
+      permitted-number-of-calls-in-half-open-state: 20
+entry-token:
+  # 테스트 전용 값이다. 결제 토큰 키와 다르게 둔다
+  secret: ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100
+messaging:
+  outbox:
+    # 테스트는 outbox 행만 확인한다. 릴레이가 돌면 테스트 데이터를 먼저 집어 간다
+    relay-enabled: false
+seat-hold:
+  request-timeout:
+    # 테스트는 시한 정리 메서드를 직접 호출한다
+    enabled: false
+seathold:
+  expiry:
+    # 테스트는 스케줄러 메서드를 직접 호출한다. 백그라운드 주기가 테스트 데이터를 먼저 바꾸지 않게 끈다
+    enabled: false
+payment:
+  token:
+    # 테스트 전용 값이다. 형식은 운영 키와 같다(PKCS#8 DER의 Base64 한 줄). PaymentTokenTestKeys.PRIVATE_KEY와 같다
+    private-key: MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg+uDSDUG6QrvvqRqq1FhnvMZbZY7Ie0ZUXHgIAuLt8VGhRANCAARFtGpC6H+mpOYKlnwgBhJ3BfzloAU8FOl/WhZyfnsiZGnp73cwMzvB3RX3Im+69CHn3/w2T9kwUCq/s4Lrhnib
+# 추첨 스케줄러는 끈다. 테스트는 서비스를 직접 불러 시각과 데이터를 정한다
+lottery:
+  scheduler:
+    enabled: false

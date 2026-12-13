@@ -1,0 +1,13 @@
+03:29:06.910 회차 C1-countbh INFLIGHT_ENABLED=false INFLIGHT_MAX=64 AUTH_IGNORE=[] SID=1 커밋 87bcbada Merge pull request #752 from iseonjwa/kangmin/fork-sync-main
+ Container gwoom-gateway-1 Recreate 
+ Container gwoom-gateway-1 Recreated 
+ Container gwoom-gateway-1 Starting 
+ Container gwoom-gateway-1 Started 
+ Container gwoom-gateway-1 Waiting 
+ Container gwoom-gateway-1 Healthy 
+03:29:23.295 gateway 컨테이너 6b6962fd164fbe5df2e20a93b4336d0a52287da846207712ddc4d629ec9de4b1
+03:29:49.801 웜업 100/s 60초
+03:30:57.796 웜업 끝 exit=0
+03:31:07.870 본 측정 시작 1000,0,2000,0,3000
+03:34:07.442 본 측정 끝 exit=99
+03:34:32.056 끝 RestartCount=0 OOMKilled=false

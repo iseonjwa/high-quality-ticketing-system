@@ -1,0 +1,5 @@
+# Commandstats
+cmdstat_set:calls=147,usec=1287,usec_per_call=8.76,rejected_calls=0,failed_calls=0
+cmdstat_config|resetstat:calls=1,usec=136,usec_per_call=136.00,rejected_calls=0,failed_calls=0
+cmdstat_get:calls=17995,usec=87369,usec_per_call=4.86,rejected_calls=0,failed_calls=0
+cmdstat_ping:calls=112,usec=88,usec_per_call=0.79,rejected_calls=0,failed_calls=0

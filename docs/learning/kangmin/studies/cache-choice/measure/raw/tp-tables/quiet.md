@@ -1,0 +1,29 @@
+| 측정 | 회차 | 시작 전 다른 컨테이너 CPU 합 | 기다린 시간(초) |
+|---|---|---|---|
+| gateway-none | 1 | 10.0% | 14 |
+| gateway-none | 2 | 6.3% | 14 |
+| gateway-none | 3 | 7.1% | 14 |
+| gateway-redis | 1 | 26.0% | 22 |
+| gateway-redis | 2 | 7.1% | 14 |
+| gateway-redis | 3 | 11.5% | 14 |
+| gateway-local | 1 | 20.5% | 14 |
+| gateway-local | 2 | 14.1% | 14 |
+| gateway-local | 3 | 6.6% | 14 |
+| gatewayopen-none | 1 | 8.9% | 14 |
+| gatewayopen-none | 2 | 12.2% | 14 |
+| gatewayopen-none | 3 | 6.4% | 14 |
+| gatewayopen-redis | 1 | 6.1% | 14 |
+| gatewayopen-redis | 2 | 11.1% | 14 |
+| gatewayopen-redis | 3 | 12.3% | 14 |
+| gatewayopen-local | 1 | 14.0% | 14 |
+| gatewayopen-local | 2 | 6.4% | 14 |
+| gatewayopen-local | 3 | 15.9% | 29 |
+| direct-none | 1 | 11.6% | 29 |
+| direct-none | 2 | 14.0% | 14 |
+| direct-none | 3 | 8.2% | 14 |
+| direct-redis | 1 | 8.9% | 14 |
+| direct-redis | 2 | 5.9% | 14 |
+| direct-redis | 3 | 9.0% | 14 |
+| direct-local | 1 | 21.9% | 14 |
+| direct-local | 2 | 8.5% | 14 |
+| direct-local | 3 | 11.4% | 14 |

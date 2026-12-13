@@ -1,0 +1,41 @@
+# 응모 락 비교 실험 전용 Postgres·Redis. 테스트 스택(iseonjwa-test)과 포트·이름을 나눈다
+name: entrylock
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    environment:
+      POSTGRES_DB: reservation
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test-only-password
+    tmpfs: [/var/lib/postgresql/data]
+    ports: ["127.0.0.1:35435:5432"]
+    healthcheck:
+      test: [CMD, pg_isready, -U, test, -d, reservation]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:8-alpine@sha256:0bf6577d7774e592b29d093e3ac9390eb91e13d72c21e506afce736de5e0eeb0
+    command: [redis-server, --save, "", --appendonly, "no"]
+    ports: ["127.0.0.1:36379:6379"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      retries: 30
+  app:
+    image: eclipse-temurin:21-jre@sha256:227118764cccd3c3294617061aaa93a08309c63a395eefa83e6b35032992ea99
+    # 배포 compose의 reservation-service와 같은 메모리 상한·힙. CPU는 2개로 묶는다(로컬 조건)
+    mem_limit: 1152m
+    cpus: 2
+    volumes:
+      - ../reservation-service/build/libs/app.jar:/app/app.jar:ro
+      - ./application-measure.yml:/app/config/application-measure.yml:ro
+    working_dir: /app
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms384m -Xmx768m -XX:+UseG1GC
+      SPRING_PROFILES_ACTIVE: test,measure
+      LOTTERY_ENTRY_LOCK_MODE: ${LOCK_MODE:-none}
+    command: [java, -jar, /app/app.jar, --spring.config.additional-location=file:/app/config/]
+    ports: ["127.0.0.1:38082:8082"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}

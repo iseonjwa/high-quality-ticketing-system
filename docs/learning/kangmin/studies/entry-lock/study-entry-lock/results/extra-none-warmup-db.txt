@@ -1,0 +1,3 @@
+rows|14311
+distinct_users|12970
+dup_users|1341

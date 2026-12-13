@@ -1,0 +1,6 @@
+loadtest/k6/results/g1-gateway-auth-20261209-120412-stdout.txt
+loadtest/k6/results/g1-gateway-auth-20261209-120412-summary.json
+loadtest/k6/results/g1-gateway-auth-20261209-120412-raw.csv.gz
+loadtest/k6/results/g1-gateway-auth-20261209-120253-stdout.txt
+loadtest/k6/results/g1-gateway-auth-20261209-120253-summary.json
+loadtest/k6/results/g1-gateway-auth-20261209-115748-stdout.txt

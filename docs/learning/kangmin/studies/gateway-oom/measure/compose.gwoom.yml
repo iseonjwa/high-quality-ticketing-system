@@ -1,0 +1,28 @@
+# [측정 전용, 로컬 study/gateway-oom 브랜치] E3 Gateway OOM 로컬 재현. 팀 저장소에 올리지 않는다.
+# 프로젝트 이름 gwoom. 다른 측정 스택과 포트가 겹치지 않게 호스트 포트는 Gateway 28080·28180만 연다.
+#   INFLIGHT_ENABLED=false|true INFLIGHT_MAX=64 AUTH_IGNORE_EXCEPTIONS='[...]' \
+#   docker compose -p gwoom -f compose.yml -f measure/compose.gwoom.yml up -d --wait gateway reservation-service user-service zipkin
+# Gateway: 배포 서버 5차(OOM 세 번) 당시 값. mem_limit 768m, -Xms256m -Xmx512m -XX:+UseG1GC(MaxDirectMemorySize 없음, #488 이전),
+# 프로필 prod, 측정 모드 추적 샘플링 0.01. 로컬에서 더한 것: cpus 4(배포 장비 4코어 흉내), NMT summary, restart(배포와 같음).
+services:
+  gateway:
+    mem_limit: 768m
+    # jcmd 곁 컨테이너가 attach 소켓(/tmp/.java_pid*)을 보도록 /tmp를 이름 붙은 볼륨으로 나눈다
+    volumes:
+      - gwoom-jtmp:/tmp
+    cpus: 4
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:28080:8080", "127.0.0.1:28180:9080"]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      TRACING_SAMPLE_RATE: "0.01"
+      JAVA_TOOL_OPTIONS: -Xms256m -Xmx512m -XX:+UseG1GC -XX:NativeMemoryTracking=summary
+      SPRING_APPLICATION_JSON: '{"iseonjwa":{"gateway":{"in-flight":{"enabled":${INFLIGHT_ENABLED:-true},"max-requests":${INFLIGHT_MAX:-64},"retry-after":"3s"}}},"resilience4j":{"circuitbreaker":{"instances":{"auth-redis":{"ignoreExceptions":${AUTH_IGNORE_EXCEPTIONS:-["io.github.resilience4j.bulkhead.BulkheadFullException"]}}}}}}'
+  reservation-service:
+    environment:
+      QUEUE_ADMISSIONENABLED: "false"
+  zipkin:
+    ports: !reset []
+
+volumes:
+  gwoom-jtmp:

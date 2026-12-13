@@ -1,0 +1,9 @@
+A1-none 10초창 실패비율 최대(차단기가 센 값)% 2.1 창 호출 875 거절을 실패로 셌다면 최대% 29.6 창 호출 25463 누적 failed 131 ignored 28223 successful 152737 inflight거절 0
+B1-64 10초창 실패비율 최대(차단기가 센 값)% 10.8 창 호출 711 거절을 실패로 셌다면 최대% 12.3 창 호출 723 누적 failed 77 ignored 1336 successful 172923 inflight거절 34835
+A2-none 10초창 실패비율 최대(차단기가 센 값)% 0.2 창 호출 16217 거절을 실패로 셌다면 최대% 39.3 창 호출 14178 누적 failed 45 ignored 33573 successful 147518 inflight거절 0
+B2-64 10초창 실패비율 최대(차단기가 센 값)% 2.3 창 호출 867 거절을 실패로 셌다면 최대% 2.3 창 호출 867 누적 failed 20 ignored 1063 successful 165674 inflight거절 42464
+A3-none 10초창 실패비율 최대(차단기가 센 값)% 2.3 창 호출 872 거절을 실패로 셌다면 최대% 15.1 창 호출 18336 누적 failed 20 ignored 7754 successful 200633 inflight거절 0
+B3-64 10초창 실패비율 최대(차단기가 센 값)% 1.1 창 호출 882 거절을 실패로 셌다면 최대% 1.6 창 호출 16371 누적 failed 10 ignored 1048 successful 178395 inflight거절 29747
+C1-countbh 10초창 실패비율 최대(차단기가 센 값)% 26.7 창 호출 9012 거절을 실패로 셌다면 최대% 26.7 창 호출 9012 누적 failed 19828 ignored 0 successful 165866 inflight거절 0
+C2-countbh 10초창 실패비율 최대(차단기가 센 값)% 29.6 창 호출 20884 거절을 실패로 셌다면 최대% 29.6 창 호출 20884 누적 failed 24731 ignored 0 successful 132310 inflight거절 0
+C3-countbh 10초창 실패비율 최대(차단기가 센 값)% 20.3 창 호출 15747 거절을 실패로 셌다면 최대% 20.3 창 호출 15747 누적 failed 5914 ignored 0 successful 201283 inflight거절 0

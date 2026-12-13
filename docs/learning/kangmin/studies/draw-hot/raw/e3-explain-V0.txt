@@ -1,0 +1,435 @@
+# V0 인덱스
+CREATE INDEX idx_lottery_entries_lottery_status_draw_rank ON public.lottery_entries USING btree (lottery_id, status, draw_rank)
+CREATE INDEX idx_lottery_entries_reservation_id ON public.lottery_entries USING btree (reservation_id) WHERE (reservation_id IS NOT NULL)
+CREATE INDEX idx_lottery_entries_won_unassigned ON public.lottery_entries USING btree (lottery_id) WHERE (((status)::text = 'WON'::text) AND (reservation_id IS NULL))
+CREATE UNIQUE INDEX lottery_entries_pkey ON public.lottery_entries USING btree (id)
+CREATE UNIQUE INDEX uq_lottery_entries_lottery_user ON public.lottery_entries USING btree (lottery_id, user_id)
+CREATE UNIQUE INDEX uq_lottery_entries_request_id ON public.lottery_entries USING btree (request_id)
+
+## a. 추첨 직후(낙첨 처리 전, ENTERED 약 29.7만)
+
+### findDrawEntrantRows
+Index Scan using lottery_entries_pkey on lottery_entries  (cost=0.42..13725.50 rows=297580 width=10) (actual time=0.031..84.409 rows=297666 loops=1)
+  Filter: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+  Rows Removed by Filter: 2334
+  Buffers: shared hit=9404
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.133 ms
+Execution Time: 93.897 ms
+
+### markLostChunk(5000)
+Update on lottery_entries  (cost=305.87..8450.46 rows=0 width=0) (actual time=180.070..180.077 rows=0 loops=1)
+  Buffers: shared hit=115246 dirtied=71 written=71
+  ->  Hash Semi Join  (cost=305.87..8450.46 rows=5000 width=88) (actual time=5.514..76.249 rows=5000 loops=1)
+        Hash Cond: (lottery_entries.id = "ANY_subquery".id)
+        Buffers: shared hit=9234
+        ->  Seq Scan on lottery_entries  (cost=0.00..7263.19 rows=309819 width=14) (actual time=0.006..35.156 rows=300000 loops=1)
+              Buffers: shared hit=4165
+        ->  Hash  (cost=243.37..243.37 rows=5000 width=40) (actual time=5.475..5.480 rows=5000 loops=1)
+              Buckets: 8192  Batches: 1  Memory Usage: 416kB
+              Buffers: shared hit=5069
+              ->  Subquery Scan on "ANY_subquery"  (cost=0.00..243.37 rows=5000 width=40) (actual time=0.017..4.365 rows=5000 loops=1)
+                    Buffers: shared hit=5069
+                    ->  Limit  (cost=0.00..193.37 rows=5000 width=14) (actual time=0.014..3.531 rows=5000 loops=1)
+                          Buffers: shared hit=5069
+                          ->  LockRows  (cost=0.00..11885.49 rows=307320 width=14) (actual time=0.013..3.234 rows=5000 loops=1)
+                                Buffers: shared hit=5069
+                                ->  Seq Scan on lottery_entries lottery_entries_1  (cost=0.00..8812.28 rows=307320 width=14) (actual time=0.007..1.233 rows=5000 loops=1)
+                                      Filter: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+                                      Buffers: shared hit=69
+Planning:
+  Buffers: shared hit=11
+Planning Time: 0.289 ms
+Execution Time: 180.215 ms
+
+### markRemainingLost(이전 한 문장)
+Update on lottery_entries  (cost=0.00..27846.96 rows=0 width=0) (actual time=5287.887..5287.887 rows=0 loops=1)
+  Buffers: shared hit=6656872 read=13104 dirtied=13918 written=16798
+  ->  Seq Scan on lottery_entries  (cost=0.00..27846.96 rows=893257 width=56) (actual time=0.027..138.350 rows=297666 loops=1)
+        Filter: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+        Rows Removed by Filter: 2334
+        Buffers: shared hit=7160 read=4946 dirtied=2871 written=2764
+Planning:
+  Buffers: shared read=1 written=1
+Planning Time: 0.087 ms
+Execution Time: 5287.974 ms
+
+### lockNextUnassignedWinner
+Limit  (cost=227.00..227.01 rows=1 width=50) (actual time=0.871..0.872 rows=1 loops=1)
+  Buffers: shared hit=23
+  ->  LockRows  (cost=227.00..227.43 rows=35 width=50) (actual time=0.869..0.870 rows=1 loops=1)
+        Buffers: shared hit=23
+        ->  Sort  (cost=227.00..227.08 rows=35 width=50) (actual time=0.860..0.861 rows=1 loops=1)
+              Sort Key: e.draw_rank, e.id
+              Sort Method: quicksort  Memory: 142kB
+              Buffers: shared hit=22
+              ->  Merge Join  (cost=14.54..226.82 rows=35 width=50) (actual time=0.049..0.578 rows=1334 loops=1)
+                    Merge Cond: (e.lottery_id = l.id)
+                    Buffers: shared hit=22
+                    ->  Index Scan using idx_lottery_entries_won_unassigned on lottery_entries e  (cost=0.28..197.28 rows=5967 width=36) (actual time=0.026..0.381 rows=1334 loops=1)
+                          Filter: ((reservation_id IS NULL) AND (id <> '-1'::integer) AND ((status)::text = 'WON'::text))
+                          Buffers: shared hit=21
+                    ->  Sort  (cost=14.26..14.27 rows=2 width=22) (actual time=0.020..0.020 rows=1 loops=1)
+                          Sort Key: l.id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on lotteries l  (cost=0.00..14.25 rows=2 width=22) (actual time=0.007..0.007 rows=1 loops=1)
+                                Filter: ((status)::text = 'DRAWN'::text)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.241 ms
+Execution Time: 0.967 ms
+
+### sumTakenSeats
+Aggregate  (cost=9012.37..9012.38 rows=1 width=8) (actual time=0.262..0.262 rows=1 loops=1)
+  Buffers: shared hit=30
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.43..8997.45 rows=5967 width=2) (actual time=0.031..0.180 rows=1334 loops=1)
+        Index Cond: ((lottery_id = 1) AND ((status)::text = ANY ('{WON,PAID}'::text[])))
+        Buffers: shared hit=30
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.103 ms
+Execution Time: 0.287 ms
+
+### findWaitlistRows
+Incremental Sort  (cost=2.36..6013.22 rows=3660 width=14) (actual time=0.080..0.468 rows=1000 loops=1)
+  Sort Key: draw_rank, id
+  Presorted Key: draw_rank
+  Full-sort Groups: 32  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=27
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.43..5869.94 rows=3660 width=14) (actual time=0.025..0.298 rows=1000 loops=1)
+        Index Cond: ((lottery_id = 1) AND ((status)::text = 'WAITLISTED'::text))
+        Buffers: shared hit=27
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.101 ms
+Execution Time: 0.538 ms
+
+### closeExpiredWaitlists
+Update on lottery_entries e  (cost=0.43..5923.37 rows=0 width=0) (actual time=0.007..0.008 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Nested Loop  (cost=0.43..5923.37 rows=11 width=62) (actual time=0.007..0.007 rows=0 loops=1)
+        Buffers: shared hit=1
+        ->  Seq Scan on lotteries l  (cost=0.00..16.80 rows=1 width=14) (actual time=0.007..0.007 rows=0 loops=1)
+              Filter: (((status)::text = 'DRAWN'::text) AND ((draw_at + '00:30:00'::interval) <= now()))
+              Rows Removed by Filter: 1
+              Buffers: shared hit=1
+        ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries e  (cost=0.43..5869.94 rows=3660 width=14) (never executed)
+              Index Cond: ((lottery_id = l.id) AND ((status)::text = 'WAITLISTED'::text))
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.160 ms
+Execution Time: 0.024 ms
+
+### hasUnsettled
+Result  (cost=0.03..0.04 rows=1 width=1) (actual time=0.013..0.013 rows=1 loops=1)
+  Buffers: shared hit=2
+  InitPlan 1
+    ->  Seq Scan on lottery_entries  (cost=0.00..35437.63 rows=1183904 width=0) (actual time=0.012..0.013 rows=1 loops=1)
+          Filter: ((lottery_id = 1) AND ((status)::text = ANY ('{WON,WAITLISTED,ENTERED}'::text[])))
+          Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.083 ms
+Execution Time: 0.020 ms
+
+### findFinishDueIds
+Sort  (cost=35614.75..35614.76 rows=1 width=16) (actual time=102.091..102.094 rows=0 loops=1)
+  Sort Key: l.draw_at, l.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=11320 read=4725 written=21
+  ->  Hash Right Anti Join  (cost=14.26..35614.74 rows=1 width=16) (actual time=102.074..102.077 rows=0 loops=1)
+        Hash Cond: (e.lottery_id = l.id)
+        Buffers: shared hit=11320 read=4725 written=21
+        ->  Seq Scan on lottery_entries e  (cost=0.00..32453.99 rows=1183904 width=8) (actual time=0.009..76.873 rows=300000 loops=1)
+              Filter: ((status)::text = ANY ('{WON,WAITLISTED,ENTERED}'::text[]))
+              Buffers: shared hit=11319 read=4725 written=21
+        ->  Hash  (cost=14.25..14.25 rows=1 width=16) (actual time=0.019..0.020 rows=1 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=1
+              ->  Seq Scan on lotteries l  (cost=0.00..14.25 rows=1 width=16) (actual time=0.011..0.011 rows=1 loops=1)
+                    Filter: ((deleted_at IS NULL) AND ((status)::text = 'DRAWN'::text))
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.186 ms
+Execution Time: 102.158 ms
+
+### findLostPendingIds
+Sort  (cost=33929.95..33929.96 rows=1 width=16) (actual time=96.131..96.132 rows=1 loops=1)
+  Sort Key: l.draw_at, l.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=11417 read=4629
+  ->  Nested Loop  (cost=33921.90..33929.94 rows=1 width=16) (actual time=96.112..96.113 rows=1 loops=1)
+        Buffers: shared hit=11417 read=4629
+        ->  HashAggregate  (cost=33921.74..33921.75 rows=1 width=8) (actual time=96.067..96.068 rows=1 loops=1)
+              Group Key: e.lottery_id
+              Batches: 1  Memory Usage: 24kB
+              Buffers: shared hit=11415 read=4629
+              ->  Seq Scan on lottery_entries e  (cost=0.00..30962.18 rows=1183827 width=8) (actual time=0.009..65.634 rows=297666 loops=1)
+                    Filter: ((status)::text = 'ENTERED'::text)
+                    Rows Removed by Filter: 2334
+                    Buffers: shared hit=11415 read=4629
+        ->  Memoize  (cost=0.16..8.18 rows=1 width=16) (actual time=0.039..0.039 rows=1 loops=1)
+              Cache Key: e.lottery_id
+              Cache Mode: logical
+              Hits: 0  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+              Buffers: shared hit=2
+              ->  Index Scan using lotteries_pkey on lotteries l  (cost=0.15..8.17 rows=1 width=16) (actual time=0.035..0.035 rows=1 loops=1)
+                    Index Cond: (id = e.lottery_id)
+                    Filter: ((deleted_at IS NULL) AND ((status)::text = 'DRAWN'::text))
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.199 ms
+Execution Time: 96.184 ms
+
+### countUnsettledWinners
+Aggregate  (cost=21819.17..21819.18 rows=1 width=8) (actual time=2.029..2.030 rows=1 loops=1)
+  Buffers: shared hit=996
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.43..21804.25 rows=5967 width=0) (actual time=1.728..1.973 rows=1334 loops=1)
+        Index Cond: ((status)::text = 'WON'::text)
+        Filter: (deleted_at IS NULL)
+        Buffers: shared hit=996
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.098 ms
+Execution Time: 2.096 ms
+
+### myEntry(findByLotteryIdAndUserId)
+Index Scan using uq_lottery_entries_lottery_user on lottery_entries  (cost=0.43..8.45 rows=1 width=189) (actual time=0.026..0.026 rows=1 loops=1)
+  Index Cond: ((lottery_id = 1) AND (user_id = 1150000))
+  Buffers: shared hit=4
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.125 ms
+Execution Time: 0.044 ms
+
+### cancelIfOpen
+Update on lottery_entries e  (cost=0.57..16.64 rows=0 width=0) (actual time=0.032..0.032 rows=0 loops=1)
+  Buffers: shared hit=6
+  ->  Nested Loop  (cost=0.57..16.64 rows=1 width=70) (actual time=0.031..0.032 rows=0 loops=1)
+        Buffers: shared hit=6
+        ->  Index Scan using uq_lottery_entries_lottery_user on lottery_entries e  (cost=0.43..8.45 rows=1 width=14) (actual time=0.019..0.019 rows=1 loops=1)
+              Index Cond: ((lottery_id = 1) AND (user_id = 1150000))
+              Filter: ((status)::text = 'ENTERED'::text)
+              Buffers: shared hit=4
+        ->  Index Scan using lotteries_pkey on lotteries l  (cost=0.15..8.17 rows=1 width=14) (actual time=0.011..0.011 rows=0 loops=1)
+              Index Cond: (id = 1)
+              Filter: (((status)::text = 'OPEN'::text) AND (now() < entry_end_at))
+              Rows Removed by Filter: 1
+              Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.106 ms
+Execution Time: 0.069 ms
+
+## b. 낙첨 처리 뒤(ENTERED 0)
+
+### findDrawEntrantRows
+Sort  (cost=6.20..6.21 rows=1 width=10) (actual time=0.173..0.173 rows=0 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=240
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.42..6.19 rows=1 width=10) (actual time=0.162..0.162 rows=0 loops=1)
+        Index Cond: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+        Buffers: shared hit=240
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.055 ms
+Execution Time: 0.192 ms
+
+### markLostChunk(5000)
+Update on lottery_entries  (cost=6.64..14.67 rows=0 width=0) (actual time=0.092..0.092 rows=0 loops=1)
+  Buffers: shared hit=240
+  ->  Nested Loop  (cost=6.64..14.67 rows=1 width=88) (actual time=0.091..0.092 rows=0 loops=1)
+        Buffers: shared hit=240
+        ->  HashAggregate  (cost=6.21..6.22 rows=1 width=40) (actual time=0.091..0.092 rows=0 loops=1)
+              Group Key: "ANY_subquery".id
+              Batches: 1  Memory Usage: 24kB
+              Buffers: shared hit=240
+              ->  Subquery Scan on "ANY_subquery"  (cost=0.42..6.21 rows=1 width=40) (actual time=0.091..0.091 rows=0 loops=1)
+                    Buffers: shared hit=240
+                    ->  Limit  (cost=0.42..6.20 rows=1 width=14) (actual time=0.090..0.091 rows=0 loops=1)
+                          Buffers: shared hit=240
+                          ->  LockRows  (cost=0.42..6.20 rows=1 width=14) (actual time=0.090..0.090 rows=0 loops=1)
+                                Buffers: shared hit=240
+                                ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries lottery_entries_1  (cost=0.42..6.19 rows=1 width=14) (actual time=0.090..0.090 rows=0 loops=1)
+                                      Index Cond: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+                                      Buffers: shared hit=240
+        ->  Index Scan using lottery_entries_pkey on lottery_entries  (cost=0.42..8.44 rows=1 width=14) (never executed)
+              Index Cond: (id = "ANY_subquery".id)
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.131 ms
+Execution Time: 0.119 ms
+
+### markRemainingLost(이전 한 문장)
+Update on lottery_entries  (cost=0.42..6.20 rows=0 width=0) (actual time=0.101..0.101 rows=0 loops=1)
+  Buffers: shared hit=240
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.42..6.20 rows=1 width=56) (actual time=0.101..0.101 rows=0 loops=1)
+        Index Cond: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+        Buffers: shared hit=240
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.036 ms
+Execution Time: 0.116 ms
+
+### lockNextUnassignedWinner
+Limit  (cost=141.88..141.89 rows=1 width=50) (actual time=0.745..0.746 rows=1 loops=1)
+  Buffers: shared hit=23
+  ->  LockRows  (cost=141.88..141.96 rows=7 width=50) (actual time=0.744..0.745 rows=1 loops=1)
+        Buffers: shared hit=23
+        ->  Sort  (cost=141.88..141.89 rows=7 width=50) (actual time=0.738..0.739 rows=1 loops=1)
+              Sort Key: e.draw_rank, e.id
+              Sort Method: quicksort  Memory: 142kB
+              Buffers: shared hit=22
+              ->  Merge Join  (cost=14.54..141.84 rows=7 width=50) (actual time=0.033..0.479 rows=1334 loops=1)
+                    Merge Cond: (e.lottery_id = l.id)
+                    Buffers: shared hit=22
+                    ->  Index Scan using idx_lottery_entries_won_unassigned on lottery_entries e  (cost=0.28..124.48 rows=1210 width=36) (actual time=0.016..0.287 rows=1334 loops=1)
+                          Filter: ((reservation_id IS NULL) AND (id <> '-1'::integer) AND ((status)::text = 'WON'::text))
+                          Buffers: shared hit=21
+                    ->  Sort  (cost=14.26..14.27 rows=2 width=22) (actual time=0.015..0.015 rows=1 loops=1)
+                          Sort Key: l.id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on lotteries l  (cost=0.00..14.25 rows=2 width=22) (actual time=0.004..0.004 rows=1 loops=1)
+                                Filter: ((status)::text = 'DRAWN'::text)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.134 ms
+Execution Time: 0.811 ms
+
+### sumTakenSeats
+Aggregate  (cost=2155.57..2155.58 rows=1 width=8) (actual time=0.232..0.233 rows=1 loops=1)
+  Buffers: shared hit=30
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.42..2152.55 rows=1210 width=2) (actual time=0.025..0.152 rows=1334 loops=1)
+        Index Cond: ((lottery_id = 1) AND ((status)::text = ANY ('{WON,PAID}'::text[])))
+        Buffers: shared hit=30
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.053 ms
+Execution Time: 0.249 ms
+
+### findWaitlistRows
+Incremental Sort  (cost=2.64..1751.60 rows=960 width=14) (actual time=0.046..0.327 rows=1000 loops=1)
+  Sort Key: draw_rank, id
+  Presorted Key: draw_rank
+  Full-sort Groups: 32  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=27
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.42..1714.81 rows=960 width=14) (actual time=0.022..0.190 rows=1000 loops=1)
+        Index Cond: ((lottery_id = 1) AND ((status)::text = 'WAITLISTED'::text))
+        Buffers: shared hit=27
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.049 ms
+Execution Time: 0.407 ms
+
+### closeExpiredWaitlists
+Update on lottery_entries e  (cost=0.42..1741.22 rows=0 width=0) (actual time=0.005..0.005 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Nested Loop  (cost=0.42..1741.22 rows=3 width=62) (actual time=0.005..0.005 rows=0 loops=1)
+        Buffers: shared hit=1
+        ->  Seq Scan on lotteries l  (cost=0.00..16.80 rows=1 width=14) (actual time=0.005..0.005 rows=0 loops=1)
+              Filter: (((status)::text = 'DRAWN'::text) AND ((draw_at + '00:30:00'::interval) <= now()))
+              Rows Removed by Filter: 1
+              Buffers: shared hit=1
+        ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries e  (cost=0.42..1714.81 rows=960 width=14) (never executed)
+              Index Cond: ((lottery_id = l.id) AND ((status)::text = 'WAITLISTED'::text))
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.076 ms
+Execution Time: 0.016 ms
+
+### hasUnsettled
+Result  (cost=2.16..2.17 rows=1 width=1) (actual time=0.208..0.209 rows=1 loops=1)
+  Buffers: shared hit=245
+  InitPlan 1
+    ->  Index Only Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.42..3767.16 rows=2170 width=0) (actual time=0.208..0.208 rows=1 loops=1)
+          Index Cond: ((lottery_id = 1) AND (status = ANY ('{WON,WAITLISTED,ENTERED}'::text[])))
+          Heap Fetches: 1
+          Buffers: shared hit=245
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.040 ms
+Execution Time: 0.222 ms
+
+### findFinishDueIds
+Sort  (cost=19.89..19.89 rows=1 width=16) (actual time=0.135..0.136 rows=0 loops=1)
+  Sort Key: l.draw_at, l.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=246
+  ->  Nested Loop Anti Join  (cost=0.42..19.88 rows=1 width=16) (actual time=0.130..0.130 rows=0 loops=1)
+        Buffers: shared hit=246
+        ->  Seq Scan on lotteries l  (cost=0.00..14.25 rows=1 width=16) (actual time=0.004..0.004 rows=1 loops=1)
+              Filter: ((deleted_at IS NULL) AND ((status)::text = 'DRAWN'::text))
+              Buffers: shared hit=1
+        ->  Index Only Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries e  (cost=0.42..3767.16 rows=2170 width=8) (actual time=0.125..0.125 rows=1 loops=1)
+              Index Cond: ((lottery_id = l.id) AND (status = ANY ('{WON,WAITLISTED,ENTERED}'::text[])))
+              Heap Fetches: 1
+              Buffers: shared hit=245
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.099 ms
+Execution Time: 0.171 ms
+
+### findLostPendingIds
+Sort  (cost=26.22..26.23 rows=1 width=16) (actual time=0.097..0.097 rows=0 loops=1)
+  Sort Key: l.draw_at, l.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=241
+  ->  Nested Loop Semi Join  (cost=0.42..26.21 rows=1 width=16) (actual time=0.088..0.088 rows=0 loops=1)
+        Buffers: shared hit=241
+        ->  Seq Scan on lotteries l  (cost=0.00..14.25 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=1)
+              Filter: ((deleted_at IS NULL) AND ((status)::text = 'DRAWN'::text))
+              Buffers: shared hit=1
+        ->  Index Only Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries e  (cost=0.42..6.19 rows=1 width=8) (actual time=0.084..0.084 rows=0 loops=1)
+              Index Cond: ((lottery_id = l.id) AND (status = 'ENTERED'::text))
+              Heap Fetches: 0
+              Buffers: shared hit=240
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.073 ms
+Execution Time: 0.117 ms
+
+### countUnsettledWinners
+Aggregate  (cost=9261.05..9261.06 rows=1 width=8) (actual time=1.388..1.388 rows=1 loops=1)
+  Buffers: shared hit=1232
+  ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries  (cost=0.42..9258.02 rows=1210 width=0) (actual time=1.175..1.344 rows=1334 loops=1)
+        Index Cond: ((status)::text = 'WON'::text)
+        Filter: (deleted_at IS NULL)
+        Buffers: shared hit=1232
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.063 ms
+Execution Time: 1.409 ms
+
+### myEntry(findByLotteryIdAndUserId)
+Index Scan using uq_lottery_entries_lottery_user on lottery_entries  (cost=0.42..8.44 rows=1 width=187) (actual time=0.025..0.025 rows=1 loops=1)
+  Index Cond: ((lottery_id = 1) AND (user_id = 1150000))
+  Buffers: shared hit=4
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.076 ms
+Execution Time: 0.040 ms
+
+### cancelIfOpen
+Update on lottery_entries e  (cost=0.57..14.38 rows=0 width=0) (actual time=0.168..0.169 rows=0 loops=1)
+  Buffers: shared hit=240
+  ->  Nested Loop  (cost=0.57..14.38 rows=1 width=70) (actual time=0.168..0.168 rows=0 loops=1)
+        Buffers: shared hit=240
+        ->  Index Scan using idx_lottery_entries_lottery_status_draw_rank on lottery_entries e  (cost=0.42..6.20 rows=1 width=14) (actual time=0.168..0.168 rows=0 loops=1)
+              Index Cond: ((lottery_id = 1) AND ((status)::text = 'ENTERED'::text))
+              Filter: (user_id = 1150000)
+              Buffers: shared hit=240
+        ->  Index Scan using lotteries_pkey on lotteries l  (cost=0.15..8.17 rows=1 width=14) (never executed)
+              Index Cond: (id = 1)
+              Filter: (((status)::text = 'OPEN'::text) AND (now() < entry_end_at))
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.101 ms
+Execution Time: 0.204 ms

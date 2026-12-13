@@ -1,0 +1,29 @@
+diff --git a/loadtest/k6/run.sh b/loadtest/k6/run.sh
+index 22163ad5..4083c8c6 100644
+--- a/loadtest/k6/run.sh
++++ b/loadtest/k6/run.sh
+@@ -30,7 +30,7 @@ PASS_ENV=(BASE_URL TOKEN_MODE USER_ID_BASE JWT_ACCESS_SECRET ENTRY_TOKEN_SECRET
+   EXPIRING RATE ENTRANTS SEAT_COUNT WAITLIST_COUNT PAY_RATE PG_MODE DECLINE_RATE START_IN_SECONDS
+   DRAW_AFTER_SECONDS DRAW_WINDOW_SECONDS WITH_BILLING PRE_OPEN_SECONDS AFTER_OPEN_SECONDS ENTER_SPREAD_SECONDS
+   ABANDON_RATIO MAX_RETRY CONCERT_ID USERS_CSV OPEN_AT ITERATIONS SEAT_MODE ARRIVAL_MODE VENUE_ID SEAT_QUERY_RATIO
+-  SOLDOUT_REFRESH_SECONDS SOLDOUT_REFRESH_COUNT)
++  SOLDOUT_REFRESH_SECONDS SOLDOUT_REFRESH_COUNT SKIP_ENTER)
+ ARGS=()
+ for key in "${PASS_ENV[@]}"; do
+   ARGS+=(-e "$key")
+diff --git a/loadtest/k6/scenarios/g1-gateway-auth.js b/loadtest/k6/scenarios/g1-gateway-auth.js
+index d7b13890..4eca005a 100644
+--- a/loadtest/k6/scenarios/g1-gateway-auth.js
++++ b/loadtest/k6/scenarios/g1-gateway-auth.js
+@@ -60,7 +60,10 @@ export function setup() {
+     waitUntil(schedule.openAt + 1000);
+     scheduleId = schedule.scheduleId;
+   }
+-  enterAll(scheduleId, USERS);
++  // [로컬 study/gateway-oom] 회차마다 Gateway를 새로 띄우므로 이미 넣어 둔 대기자는 다시 넣지 않는다(동시 요청 상한 64에서 묶음 진입이 429로 막힌다)
++  if (__ENV.SKIP_ENTER !== "1") {
++    enterAll(scheduleId, USERS);
++  }
+   console.log(`G1 회차 ${scheduleId}${SCHEDULE_ID ? '(서버 준비)' : ''}, 대기자 ${USERS}명, 단계 ${STAGES.join(' → ')}/초, 단계당 ${STAGE_SECONDS}초`);
+   return { scheduleId };
+ }

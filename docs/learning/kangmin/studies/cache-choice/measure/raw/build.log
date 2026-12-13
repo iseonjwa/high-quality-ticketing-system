@@ -1,0 +1,213 @@
+ Image cachechoice-eureka Building 
+ Image cachechoice-gateway Building 
+ Image cachechoice-reservation-service Building 
+ Image cachechoice-config-server Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.30kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile
+#2 transferring dockerfile: 701B done
+#2 DONE 0.1s
+
+#3 [config-server] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 0.9s
+
+#4 [config-server] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#4 CACHED
+
+#5 [eureka internal] load metadata for docker.io/library/eclipse-temurin:21-jdk-alpine@sha256:fd52084c35bbac78890d95d57707d31ffc9d7a3324199e89c06be2a9dc71bfa0
+#5 DONE 0.1s
+
+#6 [gateway internal] load metadata for docker.io/library/eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
+#6 DONE 0.1s
+
+#7 [eureka internal] load .dockerignore
+#7 transferring context: 33B
+#7 transferring context: 516B 0.0s done
+#7 DONE 0.1s
+
+#8 [eureka internal] load build context
+#8 DONE 0.0s
+
+#9 [eureka builder 1/4] FROM docker.io/library/eclipse-temurin:21-jdk-alpine@sha256:fd52084c35bbac78890d95d57707d31ffc9d7a3324199e89c06be2a9dc71bfa0
+#9 resolve docker.io/library/eclipse-temurin:21-jdk-alpine@sha256:fd52084c35bbac78890d95d57707d31ffc9d7a3324199e89c06be2a9dc71bfa0
+#9 resolve docker.io/library/eclipse-temurin:21-jdk-alpine@sha256:fd52084c35bbac78890d95d57707d31ffc9d7a3324199e89c06be2a9dc71bfa0 0.2s done
+#9 DONE 0.2s
+
+#10 [config-server stage-1 1/4] FROM docker.io/library/eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
+#10 resolve docker.io/library/eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088 0.2s done
+#10 DONE 0.2s
+
+#8 [reservation-service internal] load build context
+#8 transferring context: 36.66MB 4.8s
+#8 transferring context: 90.23MB 9.8s
+#8 transferring context: 164.68MB 14.9s
+#8 transferring context: 218.95MB 19.1s done
+#8 DONE 19.2s
+
+#11 [config-server builder 2/4] WORKDIR /workspace
+#11 CACHED
+
+#12 [eureka builder 3/4] COPY . .
+#12 DONE 1.5s
+
+#13 [eureka builder 4/4] RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx512m
+#13 1.226 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+#13 2.124 Daemon will be stopped at the end of the build 
+#13 8.525 > Task :common:compileJava
+#13 10.22 > Task :assistant-service:compileJava
+#13 10.32 > Task :assistant-service:processResources
+#13 10.32 > Task :assistant-service:classes
+#13 10.32 > Task :assistant-service:resolveMainClassName
+#13 10.32 > Task :common:processResources NO-SOURCE
+#13 10.32 > Task :common:classes
+#13 10.42 > Task :common:jar
+#13 11.22 > Task :assistant-service:bootJar
+#13 11.72 > Task :config-server:compileJava
+#13 11.72 > Task :config-server:processResources
+#13 11.72 > Task :config-server:classes
+#13 11.72 > Task :config-server:resolveMainClassName
+#13 12.12 > Task :config-server:bootJar
+#13 12.52 > Task :eureka:compileJava
+#13 12.52 > Task :eureka:processResources
+#13 12.52 > Task :eureka:classes
+#13 12.52 > Task :eureka:resolveMainClassName
+#13 13.02 > Task :eureka:bootJar
+#13 14.13 > Task :gateway:compileJava
+#13 14.13 > Task :gateway:processResources
+#13 14.13 > Task :gateway:classes
+#13 14.13 > Task :gateway:resolveMainClassName
+#13 14.93 > Task :gateway:bootJar
+#13 16.32 
+#13 16.32 > Task :mock-pg:compileJava
+#13 16.33 
+#13 16.33 > Task :mock-pg:processResources
+#13 16.33 Note: /workspace/mock-pg/src/main/java/com/iseonjwa/mockpg/refund/RefundResponses.java uses or overrides a deprecated API.
+#13 16.33 Note: Recompile with -Xlint:deprecation for details.
+#13 16.33 > Task :mock-pg:classes
+#13 16.33 > Task :mock-pg:resolveMainClassName
+#13 16.72 > Task :mock-pg:bootJar
+#13 20.02 > Task :payment-service:compileJava
+#13 20.12 > Task :payment-service:processResources
+#13 20.12 > Task :payment-service:classes
+#13 20.12 > Task :payment-service:resolveMainClassName
+#13 21.02 > Task :payment-service:bootJar
+#13 23.82 > Task :reservation-service:compileJava
+#13 23.82 > Task :reservation-service:processResources
+#13 23.82 > Task :reservation-service:classes
+#13 23.82 > Task :reservation-service:resolveMainClassName
+#13 24.92 > Task :reservation-service:bootJar
+#13 25.52 > Task :user-service:compileJava
+#13 25.52 > Task :user-service:processResources
+#13 25.52 > Task :user-service:classes
+#13 25.52 > Task :user-service:resolveMainClassName
+#13 26.02 > Task :user-service:bootJar
+#13 26.06 
+#13 26.06 [Incubating] Problems report is available at: file:///workspace/build/reports/problems/problems-report.html
+#13 26.06 
+#13 26.06 BUILD SUCCESSFUL in 25s
+#13 26.06 34 actionable tasks: 34 executed
+#13 26.06 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
+#13 DONE 26.8s
+
+#14 [config-server stage-1 2/4] RUN apk add --no-cache curl && addgroup -S app && adduser -S app -G app
+#14 CACHED
+
+#15 [config-server stage-1 3/4] WORKDIR /app
+#15 CACHED
+
+#16 [config-server stage-1 4/4] COPY --from=builder --chown=app:app /workspace/config-server/build/libs/app.jar /app/app.jar
+#16 CACHED
+
+#17 [config-server] exporting to image
+#17 exporting layers done
+#17 exporting manifest sha256:5bcb9459f5250120ac260f9f397fe904b06302aacb51a8cd0e2a80e59260e34f 0.0s done
+#17 exporting config sha256:8ee08f4dafcca11b3cefa4472cd549aab9700dcdbc5d84db684d36603dbff8a8 0.0s done
+#17 ...
+
+#14 [reservation-service stage-1 2/4] RUN apk add --no-cache curl && addgroup -S app && adduser -S app -G app
+#14 CACHED
+
+#15 [reservation-service stage-1 3/4] WORKDIR /app
+#15 CACHED
+
+#18 [eureka stage-1 4/4] COPY --from=builder --chown=app:app /workspace/eureka/build/libs/app.jar /app/app.jar
+#18 CACHED
+
+#17 [config-server] exporting to image
+#17 exporting attestation manifest sha256:4a86e3b906d01243189a89f6bdeeb6765474bc053d328022345157165e5c25d0 0.1s done
+#17 exporting manifest list sha256:9bc83a5a5afc627500128234bf83a8378aefcf41926a781611ea9606c2d18923
+#17 ...
+
+#19 [gateway stage-1 4/4] COPY --from=builder --chown=app:app /workspace/gateway/build/libs/app.jar /app/app.jar
+#19 CACHED
+
+#17 [config-server] exporting to image
+#17 exporting manifest list sha256:9bc83a5a5afc627500128234bf83a8378aefcf41926a781611ea9606c2d18923 0.2s done
+#17 naming to docker.io/library/cachechoice-config-server:latest
+#17 ...
+
+#20 [reservation-service stage-1 4/4] COPY --from=builder --chown=app:app /workspace/reservation-service/build/libs/app.jar /app/app.jar
+#20 DONE 0.4s
+
+#17 [config-server] exporting to image
+#17 naming to docker.io/library/cachechoice-config-server:latest 0.1s done
+#17 unpacking to docker.io/library/cachechoice-config-server:latest
+#17 unpacking to docker.io/library/cachechoice-config-server:latest 0.1s done
+#17 DONE 0.6s
+
+#21 [eureka] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:2d5aa935dbe28c7ea6bc373966ee4140fae077cf15c8d95847b604b7b23084b2 0.0s done
+#21 exporting config sha256:74cc0299559970aaf216e09433da616c5a537428fa481c18b15369b1cf1240b8 0.2s done
+#21 exporting attestation manifest sha256:907660884854f8b67282c7a07aefebf3aed9249d90ed23743b6c6699737b3397 0.1s done
+#21 exporting manifest list sha256:d6f6c0e5c8bfad53770f08bdfe3e4dbf234a7c494feaba741652fbd100b0cd43
+#21 exporting manifest list sha256:d6f6c0e5c8bfad53770f08bdfe3e4dbf234a7c494feaba741652fbd100b0cd43 0.1s done
+#21 naming to docker.io/library/cachechoice-eureka:latest
+#21 naming to docker.io/library/cachechoice-eureka:latest 0.1s done
+#21 unpacking to docker.io/library/cachechoice-eureka:latest
+#21 unpacking to docker.io/library/cachechoice-eureka:latest 0.1s done
+#21 DONE 0.8s
+
+#22 [gateway] exporting to image
+#22 exporting layers done
+#22 exporting manifest sha256:7338b3b332db70da52726a62969642beb591c7f7c346ee0a3a59c7c20d65f6a8 0.2s done
+#22 exporting config sha256:f2448999bd6692de24642eb273637a066ec62c80b5f758c6430804deb04956f2 0.1s done
+#22 exporting attestation manifest sha256:982ec27180b190f5c21f253724f92053b12957d6abd3b29965d8539ad2355bd9 0.1s done
+#22 exporting manifest list sha256:a4593e0d0f4d5b0349fb83dc91c378be2d66ff2fee1281cb05c92162d98eb7a9 0.1s done
+#22 naming to docker.io/library/cachechoice-gateway:latest 0.0s done
+#22 unpacking to docker.io/library/cachechoice-gateway:latest 0.0s done
+#22 DONE 0.7s
+
+#23 [reservation-service] exporting to image
+#23 ...
+
+#24 [config-server] resolving provenance for metadata file
+#24 DONE 0.1s
+
+#25 [eureka] resolving provenance for metadata file
+#25 DONE 0.1s
+
+#26 [gateway] resolving provenance for metadata file
+#26 DONE 0.0s
+
+#23 [reservation-service] exporting to image
+#23 exporting layers 4.0s done
+#23 exporting manifest sha256:4c5427d63e77986606b160c22ad2d79e655a3aa7102994fa5cbe15009844207a 0.1s done
+#23 exporting config sha256:58b79092a44a2d27f82cbb014d4c07c7c4a03caaa3f9ff2d045a8616d0d4e58f 0.0s done
+#23 exporting attestation manifest sha256:614d00926346e46e525b8bf4f0532bfb837df1fa9931343a489da71b8a2b4ad0
+#23 exporting attestation manifest sha256:614d00926346e46e525b8bf4f0532bfb837df1fa9931343a489da71b8a2b4ad0 0.0s done
+#23 exporting manifest list sha256:ed53b967aaf3259d3b79ac1da37822e5a7e586254a206e2bb3c17fc36eaa4dce 0.0s done
+#23 naming to docker.io/library/cachechoice-reservation-service:latest done
+#23 unpacking to docker.io/library/cachechoice-reservation-service:latest
+#23 unpacking to docker.io/library/cachechoice-reservation-service:latest 0.5s done
+#23 DONE 4.8s
+
+#27 [reservation-service] resolving provenance for metadata file
+#27 DONE 0.0s
+ Image cachechoice-config-server Built 
+ Image cachechoice-eureka Built 
+ Image cachechoice-gateway Built 
+ Image cachechoice-reservation-service Built 

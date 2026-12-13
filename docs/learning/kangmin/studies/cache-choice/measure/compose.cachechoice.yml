@@ -1,0 +1,12 @@
+# [측정 전용, AI 작성] 프로젝트 이름 cachechoice. 호스트로 여는 포트는 Gateway 8280 하나뿐이다.
+#   CACHE_MODE=none|redis|local docker compose -p cachechoice --env-file <.env> -f compose.yml -f measure/compose.cachechoice.yml up -d --wait gateway reservation-service
+services:
+  gateway:
+    ports: !override ["127.0.0.1:8280:8080"]
+    environment:
+      ISEONJWA_GATEWAY_IN_FLIGHT_MAX_REQUESTS: "${GW_INFLIGHT:-64}"
+  postgres-reservation:
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+  reservation-service:
+    environment:
+      CONCERT_DETAIL_CACHE_MODE: "${CACHE_MODE:-local}"

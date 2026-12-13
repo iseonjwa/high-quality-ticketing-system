@@ -1,0 +1,37 @@
+[none-1] lottery=5 rates=100,400,800 stage=30s start=2026-12-09T02:21:45Z
+[none-1] end=2026-12-09T02:23:27Z
+rows|39003
+distinct_users|39003
+dup_users|0
+[lock-1] lottery=7 rates=100,400,800 stage=30s start=2026-12-09T02:24:34Z
+[lock-1] end=2026-12-09T02:26:17Z
+rows|39002
+distinct_users|39002
+dup_users|0
+redis cmdstat_publish:calls=42883,usec=26685,usec_per_call=0.62,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=93014,usec=2090727,usec_per_call=22.48,rejected_calls=0,failed_calls=0
+[none-2] lottery=9 rates=100,400,800 stage=30s start=2026-12-09T02:27:25Z
+[none-2] end=2026-12-09T02:29:08Z
+rows|39001
+distinct_users|39001
+dup_users|0
+[lock-2] lottery=11 rates=100,400,800 stage=30s start=2026-12-09T02:30:16Z
+[lock-2] end=2026-12-09T02:31:59Z
+rows|39003
+distinct_users|39003
+dup_users|0
+redis cmdstat_publish:calls=42964,usec=19897,usec_per_call=0.46,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=93759,usec=1867724,usec_per_call=19.92,rejected_calls=0,failed_calls=0
+[none-3] lottery=13 rates=100,400,800 stage=30s start=2026-12-09T02:33:04Z
+[none-3] end=2026-12-09T02:34:47Z
+rows|39001
+distinct_users|39001
+dup_users|0
+[lock-3] lottery=15 rates=100,400,800 stage=30s start=2026-12-09T02:35:59Z
+[lock-3] end=2026-12-09T02:37:41Z
+rows|39002
+distinct_users|39002
+dup_users|0
+redis cmdstat_publish:calls=42984,usec=23943,usec_per_call=0.56,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=93470,usec=1995063,usec_per_call=21.34,rejected_calls=0,failed_calls=0
+ALL_DONE

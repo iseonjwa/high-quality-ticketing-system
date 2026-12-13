@@ -1,0 +1,3 @@
+rows|12945
+distinct_users|12945
+dup_users|0

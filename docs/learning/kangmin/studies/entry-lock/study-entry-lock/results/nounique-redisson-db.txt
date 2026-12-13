@@ -1,0 +1,5 @@
+rows|20919
+distinct_users|20919
+dup_users|0
+redis cmdstat_publish:calls=23092,usec=21417,usec_per_call=0.93,rejected_calls=0,failed_calls=0
+redis cmdstat_evalsha:calls=50279,usec=1329222,usec_per_call=26.44,rejected_calls=0,failed_calls=0,slowlog_count=3,slowlog_time_ms_sum=40.85,slowlog_time_ms_max=16.25
