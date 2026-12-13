@@ -71,6 +71,14 @@ public class Payment extends BaseEntity {
     @Column(name = "pg_tx_id", updatable = false, length = 200)
     private String pgTxId;
 
+    // 서버 쪽 대체 PG로 옮겨 온 결제만 값이 있다. 처음 고른 PG와 옮긴 이유다. 승인 중 전환은 조건부 UPDATE로만 쓴다
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pg_failover_from", updatable = false, length = 10)
+    private PgProvider pgFailoverFrom;
+
+    @Column(name = "pg_failover_reason", updatable = false, length = 30)
+    private String pgFailoverReason;
+
     @Column(name = "pg_approved_amount", updatable = false, precision = 15, scale = 0)
     private BigDecimal pgApprovedAmount;
 
@@ -129,6 +137,18 @@ public class Payment extends BaseEntity {
         return this;
     }
 
+    /**
+     * 기본 PG가 허가를 주지 않아(CB OPEN 등) 처음부터 대체 PG로 만드는 결제에 전환 기록을 남긴다. 저장하기 전의 새 결제에만 쓴다.
+     */
+    public Payment withFailover(PgProvider from, String reason) {
+        if (status != PaymentStatus.REQUESTED || from == null || from == pgProvider || reason == null) {
+            throw new IllegalStateException("REQUESTED 결제에만 다른 PG에서 옮겨 온 기록을 남길 수 있습니다");
+        }
+        this.pgFailoverFrom = from;
+        this.pgFailoverReason = reason;
+        return this;
+    }
+
     public Long getId() { return id; }
     public String getPaymentNo() { return paymentNo; }
     public Long getReservationId() { return reservationId; }
@@ -139,6 +159,8 @@ public class Payment extends BaseEntity {
     public PaymentStatus getStatus() { return status; }
     public UUID getPgOrderId() { return pgOrderId; }
     public PgProvider getPgProvider() { return pgProvider; }
+    public PgProvider getPgFailoverFrom() { return pgFailoverFrom; }
+    public String getPgFailoverReason() { return pgFailoverReason; }
     public String getPgTxId() { return pgTxId; }
     public BigDecimal getPgApprovedAmount() { return pgApprovedAmount; }
     public DeclineReason getDeclineCode() { return declineCode; }

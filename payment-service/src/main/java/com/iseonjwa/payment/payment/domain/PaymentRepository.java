@@ -43,6 +43,13 @@ public interface PaymentRepository {
      */
     boolean rescheduleCheck(Long id, Instant nextCheckAt, Instant now);
 
+    /**
+     * 승인 중인 결제를 대체 PG로 옮긴다(payment.pg.failover). {@code REQUESTED}이고 PG가 {@code from}이며 재확인이 아직 한 번도
+     * 맡지 않았을 때만 바꾼다. 재확인이 먼저 맡았으면 그 재확인이 기존 PG로 확정하도록 두고 false다. 첫 재확인 시각을
+     * {@code nextCheckAt}으로 밀어 대체 PG 호출 중에 재확인이 끼어들지 않게 한다.
+     */
+    boolean switchProvider(Long id, PgProvider from, PgProvider to, String reason, Instant nextCheckAt, Instant now);
+
     boolean markApproved(Long id, PaymentStatus from, String pgTxId, BigDecimal pgApprovedAmount, Instant approvedAt,
             Instant now);
 

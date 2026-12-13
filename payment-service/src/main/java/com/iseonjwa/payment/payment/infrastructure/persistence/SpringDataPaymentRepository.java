@@ -45,6 +45,17 @@ interface SpringDataPaymentRepository extends JpaRepository<Payment, Long> {
             """)
     int rescheduleCheck(@Param("id") Long id, @Param("nextCheckAt") Instant nextCheckAt, @Param("now") Instant now);
 
+    // 승인 중 대체 PG 전환. 재확인이 아직 맡지 않은(시도 0회) REQUESTED 결제만 옮기고 첫 재확인 시각을 뒤로 민다
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE payments
+            SET pg_provider = :to, pg_failover_from = :from, pg_failover_reason = :reason,
+                next_check_at = :nextCheckAt, updated_at = :now, updated_by = NULL
+            WHERE id = :id AND status = 'REQUESTED' AND pg_provider = :from AND unknown_retry_count = 0
+            """)
+    int switchProvider(@Param("id") Long id, @Param("from") String from, @Param("to") String to,
+            @Param("reason") String reason, @Param("nextCheckAt") Instant nextCheckAt, @Param("now") Instant now);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(nativeQuery = true, value = """
             UPDATE payments

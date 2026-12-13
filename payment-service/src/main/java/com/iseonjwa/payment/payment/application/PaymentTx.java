@@ -73,15 +73,39 @@ public class PaymentTx {
     @Transactional
     public Payment createRequested(ApprovePaymentCommand command, PaymentToken token, String requestHash,
             PgProvider pgProvider, String pgTxId) {
+        return createRequested(command, token, requestHash, pgProvider, pgTxId, null, null);
+    }
+
+    /**
+     * 기본 PG의 승인 허가를 얻지 못해 처음부터 대체 PG로 만드는 TX1이다. 어느 PG에서 왜 옮겼는지 결제에 남긴다.
+     *
+     * @param failoverFrom 원래 보내려던 PG. 전환이 아니면 null
+     * @param failoverReason 전환 이유. 전환이 아니면 null
+     */
+    @Transactional
+    public Payment createRequested(ApprovePaymentCommand command, PaymentToken token, String requestHash,
+            PgProvider pgProvider, String pgTxId, PgProvider failoverFrom, String failoverReason) {
         var now = clock.instant();
         // Note: 주문 식별자는 토큰에서 결정적으로 만든다. 결제창을 열기 전(checkout)에 같은 값을 알려 줘야 하기 때문이다
         var orderId = PgOrderIds.of(token.reservationId(), token.expiresAt()).value();
         var request = Payment.request(paymentNos.next(), token.reservationId(), command.userId(), token.amount(),
                 PaymentMethod.CARD, orderId, pgProvider, now);
-        var payment = payments.save(pgTxId == null ? request : request.withPgTxId(pgTxId));
+        if (pgTxId != null) request = request.withPgTxId(pgTxId);
+        if (failoverFrom != null) request = request.withFailover(failoverFrom, failoverReason);
+        var payment = payments.save(request);
         idempotency.save(IdempotencyRecord.origin(command.userId(), command.idempotencyKey(), requestHash,
                 payment.getId(), now));
         return payment;
+    }
+
+    /**
+     * 승인 도중 PG를 바꾼다. 아직 {@code REQUESTED}이고 재확인이 한 번도 가져가지 않은 결제만 바뀐다. 재확인 첫 시각도 지금부터
+     * 다시 잰다. 0행이면(다른 경로가 먼저 가져감) false이고, 호출한 쪽은 전환하지 않고 결과 확인 대기로 둔다.
+     */
+    @Transactional
+    public boolean switchProvider(Payment payment, PgProvider from, PgProvider to, String reason) {
+        var now = clock.instant();
+        return payments.switchProvider(payment.getId(), from, to, reason, now.plus(FIRST_RECHECK_DELAY), now);
     }
 
     /** 새 키를 기존 결제에 연결한다(ALIAS). 같은 키가 동시에 오면 한쪽만 저장되고 진 쪽은 false다(호출한 쪽이 다시 읽어 대조). */

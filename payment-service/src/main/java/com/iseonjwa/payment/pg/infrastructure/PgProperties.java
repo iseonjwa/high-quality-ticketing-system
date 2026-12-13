@@ -22,6 +22,10 @@ public record PgProperties(PgProvider provider, Mock mock, Toss toss, Boolean mo
         if (provider == null) {
             throw new IllegalArgumentException("payment.pg.provider를 mock 또는 toss로 설정해야 합니다");
         }
+        // 대체 PG(모의)는 전환 대상일 뿐 서버 기본이 될 수 없다
+        if (provider == PgProvider.MOCK_ALT) {
+            throw new IllegalArgumentException("payment.pg.provider는 mock 또는 toss만 됩니다(mock_alt는 전환 대상 전용)");
+        }
         // 빌링과 Mock 건너뛰기는 서버 모드와 상관없이 Mock을 쓰므로 base-url은 늘 필요하다
         if (mock == null || mock.baseUrl() == null || mock.baseUrl().isBlank()) {
             throw new IllegalArgumentException("payment.pg.mock.base-url이 필요합니다");

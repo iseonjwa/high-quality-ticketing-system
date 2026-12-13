@@ -20,6 +20,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpClient;
 import java.net.http.HttpConnectTimeoutException;
@@ -43,15 +44,28 @@ public class MockPgAdapter implements PgClient {
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
 
     private final RestClient client;
+    // 연결 단계 실패를 NOT_SENT로 따로 알릴지. 대체 PG 전환이 켜졌을 때만 true다(꺼진 서버의 분류는 그대로 둔다)
+    private final boolean distinguishNotSent;
 
     MockPgAdapter(RestClient client) {
+        this(client, false);
+    }
+
+    MockPgAdapter(RestClient client, boolean distinguishNotSent) {
         this.client = client;
+        this.distinguishNotSent = distinguishNotSent;
     }
 
     static MockPgAdapter create(String baseUrl, Duration connectTimeout, Duration readTimeout) {
+        return create(baseUrl, connectTimeout, readTimeout, false);
+    }
+
+    static MockPgAdapter create(String baseUrl, Duration connectTimeout, Duration readTimeout,
+            boolean distinguishNotSent) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(connectTimeout).build());
         factory.setReadTimeout(readTimeout);
-        return new MockPgAdapter(RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build());
+        return new MockPgAdapter(RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build(),
+                distinguishNotSent);
     }
 
     @Override
@@ -242,7 +256,9 @@ public class MockPgAdapter implements PgClient {
         try {
             response = httpCall.execute();
         } catch (ResourceAccessException exception) {
-            var cause = isResponseTimeout(exception) ? UnknownCause.TIMEOUT : UnknownCause.CONNECTION_LOST;
+            var cause = isResponseTimeout(exception) ? UnknownCause.TIMEOUT
+                    : distinguishNotSent && isConnectFailure(exception) ? UnknownCause.NOT_SENT
+                    : UnknownCause.CONNECTION_LOST;
             log.warn("Mock PG 통신 실패 operation={} cause={}", operation, cause, exception);
             return onUnknown.apply(cause);
         } catch (RuntimeException exception) {
@@ -278,6 +294,14 @@ public class MockPgAdapter implements PgClient {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             if (cause instanceof HttpConnectTimeoutException) return false;
             if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException) return true;
+        }
+        return false;
+    }
+
+    // 연결 거부·연결 시간 초과는 TCP 연결 전이라 요청 바이트를 보내지 않았다. 연결 뒤 끊김(응답 유실 가능)과 구분한다
+    private static boolean isConnectFailure(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException) return true;
         }
         return false;
     }

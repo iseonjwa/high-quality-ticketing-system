@@ -39,12 +39,15 @@ public class PgProtectionConfiguration {
     }
 
     @Bean
-    Resilience4jPgApprovalGate pgApprovalGate(PgProtectionProperties properties, CircuitBreakerRegistry breakers,
-            BulkheadRegistry bulkheads) {
-        // MOCK 그룹 이름은 pg-approve 그대로다. 대시보드·알림·부하 측정이 이 이름을 본다
+    Resilience4jPgApprovalGate pgApprovalGate(PgProtectionProperties properties, PgFailoverProperties failover,
+            CircuitBreakerRegistry breakers, BulkheadRegistry bulkheads) {
+        // MOCK 그룹 이름은 pg-approve 그대로다. 대시보드·알림·부하 측정이 이 이름을 본다.
+        // 대체 PG(모의) 그룹은 전환을 켤 때만 만든다. 끄면 지표에 빈 그룹이 생기지 않는다
+        var alt = failover.enabled()
+                ? new Resilience4jPgGroup("pg-approve-alt", properties.approve(), breakers, bulkheads) : null;
         return new Resilience4jPgApprovalGate(
                 new Resilience4jPgGroup("pg-approve", properties.approve(), breakers, bulkheads),
-                new Resilience4jPgGroup("pg-approve-toss", properties.approve(), breakers, bulkheads));
+                new Resilience4jPgGroup("pg-approve-toss", properties.approve(), breakers, bulkheads), alt);
     }
 
     @Bean
